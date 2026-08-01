@@ -49,10 +49,17 @@ export class QuizSessionComponent implements OnInit {
         return of(undefined);
       }))
       .subscribe(attempt => {
-        if (attempt) {
-          this.router.navigate(
-            ['/quiz-session', attempt.sessionId, 'attempt', attempt.attemptId, 'question', attempt.questionId]);
+        if (!attempt) {
+          return;
         }
+        const firstQuestionId = attempt.questionIds[0];
+        if (firstQuestionId === undefined) {
+          console.error(`Attempt ${attempt.attemptId} has no questions`);
+          this.router.navigate(['/error']);
+          return;
+        }
+        this.router.navigate(
+          ['/quiz-session', attempt.sessionId, 'attempt', attempt.attemptId, 'question', firstQuestionId]);
       });
   }
 }

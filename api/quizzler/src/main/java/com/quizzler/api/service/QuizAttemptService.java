@@ -1,7 +1,6 @@
 package com.quizzler.api.service;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -45,10 +44,7 @@ public class QuizAttemptService {
                     "Quiz specification for session " + sessionPublicId + " has no questions");
         }
 
-        QuizAttempt attempt = new QuizAttempt(
-                UUID.randomUUID().toString(),
-                session,
-                questionIds.get(0));
+        QuizAttempt attempt = new QuizAttempt(UUID.randomUUID().toString(), session);
         return toDto(quizAttemptRepository.save(attempt));
     }
 
@@ -66,23 +62,20 @@ public class QuizAttemptService {
         Set<Long> answeredQuestionIds = answerRepository.findByAttempt(attempt).stream()
                 .map(Answer::getQuestionId)
                 .collect(Collectors.toSet());
-        Optional<Long> nextQuestionId = attempt.getSession().getSpecification().getQuestionIds().stream()
-                .sorted((id1, id2) -> Long.compare(id1, id2))
-                .filter(id -> !answeredQuestionIds.contains(id))
-                .findFirst();
+        List<Long> questionIds = attempt.getSession().getSpecification().getQuestionIds();
 
         return new QuizAttemptDto(
                 attempt.getPublicId(),
                 sessionPublicId,
-                nextQuestionId.orElse(0L),
-                nextQuestionId.isEmpty());
+                answeredQuestionIds.containsAll(questionIds),
+                questionIds);
     }
 
     private QuizAttemptDto toDto(QuizAttempt attempt) {
         return new QuizAttemptDto(
                 attempt.getPublicId(),
                 attempt.getSession().getPublicId(),
-                attempt.getQuestionId(),
-                false);
+                false,
+                attempt.getSession().getSpecification().getQuestionIds());
     }
 }

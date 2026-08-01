@@ -25,16 +25,12 @@ public class QuizAttempt {
     @JoinColumn(name = "quiz_session_id", nullable = false)
     private QuizSession session;
 
-    @Column(name = "question_id", nullable = false)
-    private long questionId;
-
     protected QuizAttempt() {
     }
 
-    public QuizAttempt(String publicId, QuizSession session, long questionId) {
+    public QuizAttempt(String publicId, QuizSession session) {
         this.publicId = publicId;
         this.session = session;
-        this.questionId = questionId;
     }
 
     public Long getId() {
@@ -47,9 +43,5 @@ public class QuizAttempt {
 
     public QuizSession getSession() {
         return session;
-    }
-
-    public long getQuestionId() {
-        return questionId;
     }
 }

@@ -1,17 +1,22 @@
 package com.quizzler.api.dto;
 
+import java.util.List;
+
 public class QuizAttemptDto {
 
     private final String attemptId;
     private final String sessionId;
-    private final long questionId;
     private final boolean completed;
+    private final List<Long> questionIds;
 
-    public QuizAttemptDto(String attemptId, String sessionId, long questionId, boolean completed) {
+    public QuizAttemptDto(String attemptId,
+                          String sessionId,
+                          boolean completed,
+                          List<Long> questionIds) {
         this.attemptId = attemptId;
         this.sessionId = sessionId;
-        this.questionId = questionId;
         this.completed = completed;
+        this.questionIds = questionIds == null ? List.of() : List.copyOf(questionIds);
     }
 
     public String getAttemptId() {
@@ -22,11 +27,11 @@ public class QuizAttemptDto {
         return sessionId;
     }
 
-    public long getQuestionId() {
-        return questionId;
-    }
-
     public boolean isCompleted() {
         return completed;
+    }
+
+    public List<Long> getQuestionIds() {
+        return questionIds;
     }
 }

@@ -79,7 +79,7 @@ describe('QuizSessionComponent', () => {
 
   it('onStartQuiz_when_attempt_created_then_navigates_to_first_question', async () => {
     const loaded = new QuizSession(SESSION_ID);
-    const attempt = new QuizAttempt(ATTEMPT_ID, SESSION_ID, QUESTION_ID, false);
+    const attempt = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, [QUESTION_ID]);
     mockQuizAttemptService = { createAttempt: jest.fn().mockReturnValue(of(attempt)) };
     setupFixtureWith(sessionServiceReturning(loaded));
     await fixture.whenStable();
@@ -89,6 +89,18 @@ describe('QuizSessionComponent', () => {
     expect(mockQuizAttemptService.createAttempt).toHaveBeenCalledWith(SESSION_ID);
     expect(mockRouter.navigate).toHaveBeenCalledWith(
       ['/quiz-session', SESSION_ID, 'attempt', ATTEMPT_ID, 'question', QUESTION_ID]);
+  });
+
+  it('onStartQuiz_when_attempt_has_no_questions_then_redirects_to_error', async () => {
+    const loaded = new QuizSession(SESSION_ID);
+    const attempt = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, []);
+    mockQuizAttemptService = { createAttempt: jest.fn().mockReturnValue(of(attempt)) };
+    setupFixtureWith(sessionServiceReturning(loaded));
+    await fixture.whenStable();
+
+    queryStartQuizButton(fixture).nativeElement.click();
+
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/error']);
   });
 
   it('onStartQuiz_when_attempt_creation_throws_then_redirects_to_error', async () => {
@@ -105,7 +117,7 @@ describe('QuizSessionComponent', () => {
   function setupFixtureWith(mockSessionService: SessionService): void {
     mockRouter = { navigate: jest.fn().mockResolvedValue(true) };
     mockQuizAttemptService ??= {
-      createAttempt: jest.fn().mockReturnValue(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, QUESTION_ID, false)))
+      createAttempt: jest.fn().mockReturnValue(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, [QUESTION_ID])))
     };
     TestBed.configureTestingModule({
       imports: [QuizSessionComponent],

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
 
 import { QuizAttemptStepComponent } from './quiz-attempt-step.component';
@@ -16,6 +16,7 @@ const SESSION_ID = '33d24a21-3f56-42c6-a959-6567ca56139e';
 const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const QUESTION_ID = 42;
 const NEXT_QUESTION_ID = 43;
+const QUESTION_IDS = [QUESTION_ID, NEXT_QUESTION_ID];
 const SELECTED_OPTION_ID = 3;
 const CORRECT_OPTION_ID = 2;
 const NOW = '2026-05-28T10:00:00Z';
@@ -26,13 +27,14 @@ describe('QuizAttemptStepComponent', () => {
   let mockRouter: { navigate: jest.Mock };
   let mockQuizAttemptService: { createAttempt: jest.Mock; submitAnswer: jest.Mock; getAttempt: jest.Mock };
 
-  function setup(): void {
+  function setup(attempt: Observable<QuizAttempt> = of(
+    new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_IDS))): void {
     mockRouter = { navigate: jest.fn().mockResolvedValue(true) };
     mockQuizAttemptService = {
       createAttempt: jest.fn(),
       submitAnswer: jest.fn().mockReturnValue(of(
         new Answer(1, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID, CORRECT_OPTION_ID, NOW))),
-      getAttempt: jest.fn().mockReturnValue(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, NEXT_QUESTION_ID)))
+      getAttempt: jest.fn().mockReturnValue(attempt)
     };
     TestBed.configureTestingModule({
       imports: [QuizAttemptStepComponent],
@@ -72,6 +74,26 @@ describe('QuizAttemptStepComponent', () => {
     expect(queryNextButton()).toBeFalsy();
   });
 
+  it('ngOnInit_when_component_loads_then_fetches_the_attempt_once', () => {
+    setup();
+
+    expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledTimes(1);
+    expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledWith(SESSION_ID, ATTEMPT_ID);
+  });
+
+  it('ngOnInit_when_attempt_is_completed_then_navigates_to_final_route', () => {
+    setup(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, true, QUESTION_IDS)));
+
+    expect(mockRouter.navigate).toHaveBeenCalledWith(
+      ['/quiz-session', SESSION_ID, 'attempt', ATTEMPT_ID]);
+  });
+
+  it('ngOnInit_when_get_throws_then_redirects_to_error', () => {
+    setup(throwError(() => ({ message: 'boom' })));
+
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/error']);
+  });
+
   it('onAnswerSubmitted_when_child_emits_then_posts_answer_to_attempt_endpoint', () => {
     setup();
 
@@ -100,7 +122,7 @@ describe('QuizAttemptStepComponent', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/error']);
   });
 
-  it('onNext_when_clicked_then_fetches_next_attempt_and_renders_next_question', () => {
+  it('onNext_when_clicked_then_renders_next_question_without_calling_the_api', () => {
     setup();
     queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
     fixture.detectChanges();
@@ -110,31 +132,26 @@ describe('QuizAttemptStepComponent', () => {
     button!.click();
     fixture.detectChanges();
 
-    expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledWith(SESSION_ID, ATTEMPT_ID);
+    expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledTimes(1);
     expect(queryChild().questionId()).toEqual(NEXT_QUESTION_ID);
     expect(queryNextButton()).toBeFalsy();
   });
 
-  it('onNext_when_response_signals_completed_then_navigates_to_final_route', () => {
+  it('onNext_when_current_question_is_the_last_then_navigates_to_final_route', () => {
     setup();
-    mockQuizAttemptService.getAttempt.mockReturnValue(
-      of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, 0, true)));
+    // walk from the first question to the last one
     queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
     fixture.detectChanges();
+    queryNextButton()!.click();
+    fixture.detectChanges();
+    expect(queryChild().questionId()).toEqual(NEXT_QUESTION_ID);
 
+    queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
+    fixture.detectChanges();
     queryNextButton()!.click();
 
     expect(mockRouter.navigate).toHaveBeenCalledWith(
       ['/quiz-session', SESSION_ID, 'attempt', ATTEMPT_ID]);
-  });
-
-  it('onNext_when_get_throws_then_redirects_to_error', () => {
-    setup();
-    mockQuizAttemptService.getAttempt.mockReturnValue(throwError(() => ({ message: 'boom' })));
-
-    component.onNext();
-
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/error']);
   });
 
   function queryChild(): SinglepickComponent {

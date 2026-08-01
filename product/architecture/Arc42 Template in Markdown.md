@@ -524,6 +524,12 @@ Design Decisions
 
 -- **Use capabilities of angular forms for semantic validation** for semantic validation of questions (e.g.: if all requested options are selected) angular forms will be used. The special logic behind single pick, pick or decision questions regarding the number of options that can be selected is covered by form validation. Alternatively this validation logic could be seen as part of the model classes but this would lead unnecessary complexity and circumvent angular and html form caopabilities. 
 
+- **The attempt DTO carries the whole question sequence of the session, so the client advances on its own.** `QuizAttemptDto` exposes `questionIds` — the ordered ids of the session's `QuizSpecification` — and a `completed` flag. It deliberately carries **no current-question field**: the client loads the attempt once when the quiz step opens, starts at the first entry of the sequence and walks it in memory, instead of asking the API for the next question after every submission (one round trip per question on the critical path of a live, time-boxed session). The sequence is presented in **specification order** (`@OrderColumn position`), which is the order the participant works through it. Exposing the ids leaks nothing: evaluation stays server-side and `SinglePickQuestionDto` still omits `correctOptionId`.
+
+    A consequence accepted deliberately: because the position lives only in the browser, reloading mid-quiz restarts the attempt at the question in the URL rather than at the first unanswered one. Resuming an interrupted attempt is not a requirement of the current iteration; the already-submitted answers are unaffected, since they are persisted per question.
+
+- **The progress of an attempt is derived from its answers, never stored as a pointer.** `QuizAttempt` deliberately holds no "current question" column: whether the attempt is finished is computed by checking that every question of the specification has an `Answer` row for the attempt. A stored pointer would be a second source of truth for a fact the answers already record, and the two can drift apart (an answer written while the pointer update is lost leaves the attempt stuck). This derivation is the single source of truth behind the `completed` flag of `QuizAttemptDto`.
+
 Quality Requirements 
 ====================
 
@@ -546,6 +552,7 @@ Risks and Technical Debts
 - QuizAttemptController -> rename publicId to sessionId for better readability
 - Foreign Key not generated on answer to attempt
 - Transactional annotation on QuizAttemptService are only necessary for test run against h2
+- **Pending schema migration:** `QuizAttempt.questionId` was removed (the attempt's position is derived from its answers, see *Design Decisions*), but `spring.jpa.hibernate.ddl-auto=update` never drops columns. Any database provisioned before that change still carries `quiz_attempt.question_id NOT NULL`, and inserting a new attempt violates it. Run `ALTER TABLE quiz_attempt DROP COLUMN question_id;` against every existing instance (the docker-compose volume `quizzler-db-data` and the KIND PVC). Fresh databases are unaffected, and the test suite cannot catch this because it runs `create-drop` on H2.
 
 Glossary 
 ========

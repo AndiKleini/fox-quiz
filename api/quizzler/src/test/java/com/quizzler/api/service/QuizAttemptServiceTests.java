@@ -58,7 +58,8 @@ class QuizAttemptServiceTests {
 
         QuizAttemptDto dto = quizAttemptService.createAttempt(SESSION_PUBLIC_ID);
 
-        QuizAttemptDto expected = new QuizAttemptDto(null, SESSION_PUBLIC_ID, FIRST_QUESTION_ID, false);
+        QuizAttemptDto expected = new QuizAttemptDto(null, SESSION_PUBLIC_ID, false,
+                List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID));
         assertThat(dto)
                 .usingRecursiveComparison()
                 .ignoringFields("attemptId")
@@ -91,11 +92,11 @@ class QuizAttemptServiceTests {
     }
 
     @Test
-    void getAttempt_returns_first_unanswered_question_in_order_from_specification() {
+    void getAttempt_when_questions_are_open_returns_the_sequence_in_specification_order() {
         List<Long> unorderedQuestionList = List.of(FIRST_QUESTION_ID, THIRD_QUESTION_ID, SECOND_QUESTION_ID);
         QuizSpecification specification = new QuizSpecification(unorderedQuestionList);
         QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
-        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session, FIRST_QUESTION_ID);
+        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt))
                 .thenReturn(List.of(new Answer(attempt, FIRST_QUESTION_ID, 1L, Instant.now())));
@@ -104,7 +105,8 @@ class QuizAttemptServiceTests {
 
         assertThat(dto)
                 .usingRecursiveComparison()
-                .isEqualTo(new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, SECOND_QUESTION_ID, false));
+                .isEqualTo(new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, false,
+                        unorderedQuestionList));
     }
 
     @Test
@@ -120,7 +122,7 @@ class QuizAttemptServiceTests {
     void getAttempt_when_attempt_does_not_belong_to_session_throws() {
         QuizSpecification specification = new QuizSpecification(List.of(FIRST_QUESTION_ID));
         QuizSession otherSession = new QuizSession("other-session-id", specification);
-        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, otherSession, FIRST_QUESTION_ID);
+        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, otherSession);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
 
         assertThatThrownBy(() -> quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID))
@@ -132,8 +134,9 @@ class QuizAttemptServiceTests {
     void getAttempt_when_all_questions_answered_returns_completed() {
         QuizSpecification specification = new QuizSpecification(List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID));
         QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
-        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session, FIRST_QUESTION_ID);
-        QuizAttemptDto expected = new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, 0L, true);
+        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
+        QuizAttemptDto expected = new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, true,
+                List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID));
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt)).thenReturn(List.of(
                 new Answer(attempt, FIRST_QUESTION_ID, 1L, Instant.now()),

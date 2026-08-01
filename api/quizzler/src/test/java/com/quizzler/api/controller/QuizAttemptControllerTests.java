@@ -74,7 +74,7 @@ public class QuizAttemptControllerTests {
     }
 
     @Test
-    public void createAttempt_returns_attempt_with_first_question_of_specification(@Autowired WebTestClient webTestClient) {
+    public void createAttempt_returns_attempt_with_the_question_sequence_of_the_specification(@Autowired WebTestClient webTestClient) {
         quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
 
         webTestClient.post().uri(ATTEMPT_URI, SESSION_PUBLIC_ID)
@@ -84,7 +84,8 @@ public class QuizAttemptControllerTests {
                 .value(dto -> {
                     assertThat(dto.getAttemptId()).isNotBlank();
                     assertThat(dto.getSessionId()).isEqualTo(SESSION_PUBLIC_ID);
-                    assertThat(dto.getQuestionId()).isEqualTo(seededQuestionId);
+                    assertThat(dto.getQuestionIds()).containsExactly(seededQuestionId);
+                    assertThat(dto.isCompleted()).isFalse();
                 });
     }
 
@@ -96,7 +97,7 @@ public class QuizAttemptControllerTests {
     }
 
     @Test
-    public void getAttempt_returns_next_unanswered_question_in_specification(@Autowired WebTestClient webTestClient) {
+    public void getAttempt_returns_the_question_sequence_in_specification_order(@Autowired WebTestClient webTestClient) {
         SinglePickQuestion second = new SinglePickQuestion("Title 2", "Text 2");
         second.setCorrectOptionId(CORRECT_OPTION_ID);
         Long secondQuestionId = questionRepository.save(second).getId();
@@ -104,7 +105,7 @@ public class QuizAttemptControllerTests {
                 new QuizSpecification(List.of(seededQuestionId, secondQuestionId)));
         QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, multiSpec));
         QuizAttempt attempt = quizAttemptRepository.save(
-                new QuizAttempt(ATTEMPT_PUBLIC_ID, session, seededQuestionId));
+                new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         answerRepository.save(new Answer(attempt, seededQuestionId, SELECTED_OPTION_ID, Instant.now()));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
@@ -113,7 +114,7 @@ public class QuizAttemptControllerTests {
                 .value(dto -> {
                     assertThat(dto.getAttemptId()).isEqualTo(ATTEMPT_PUBLIC_ID);
                     assertThat(dto.getSessionId()).isEqualTo(SESSION_PUBLIC_ID);
-                    assertThat(dto.getQuestionId()).isEqualTo(secondQuestionId);
+                    assertThat(dto.getQuestionIds()).containsExactly(seededQuestionId, secondQuestionId);
                     assertThat(dto.isCompleted()).isFalse();
                 });
     }
@@ -122,7 +123,7 @@ public class QuizAttemptControllerTests {
     public void getAttempt_when_all_questions_answered_returns_completed(@Autowired WebTestClient webTestClient) {
         QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
         QuizAttempt attempt = quizAttemptRepository.save(
-                new QuizAttempt(ATTEMPT_PUBLIC_ID, session, seededQuestionId));
+                new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         answerRepository.save(new Answer(attempt, seededQuestionId, SELECTED_OPTION_ID, Instant.now()));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
@@ -143,7 +144,7 @@ public class QuizAttemptControllerTests {
     public void submitAnswer_inserts_new_answer_for_attempt(@Autowired WebTestClient webTestClient) {
         QuizSession session = quizSessionRepository.save(
                 new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
-        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session, seededQuestionId));
+        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         AnswerSubmissionDto submission = new AnswerSubmissionDto(seededQuestionId, SELECTED_OPTION_ID);
         Instant before = Instant.now().minus(1, ChronoUnit.SECONDS);
 
@@ -165,7 +166,7 @@ public class QuizAttemptControllerTests {
     public void submitAnswer_when_called_twice_inserts_two_answers(@Autowired WebTestClient webTestClient) {
         QuizSession session = quizSessionRepository.save(
                 new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
-        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session, seededQuestionId));
+        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         AnswerSubmissionDto first = new AnswerSubmissionDto(seededQuestionId, 1L);
         AnswerSubmissionDto second = new AnswerSubmissionDto(seededQuestionId, 2L);
 

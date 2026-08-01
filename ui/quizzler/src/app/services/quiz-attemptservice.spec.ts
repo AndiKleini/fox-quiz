@@ -9,6 +9,7 @@ import { Answer } from '../entities/answer';
 const SESSION_ID = '33d24a21-3f56-42c6-a959-6567ca56139e';
 const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const QUESTION_ID = 42;
+const QUESTION_IDS = [42, 44, 43];
 const SELECTED_OPTION_ID = 3;
 const ANSWER_ID = 7;
 const CORRECT_OPTION_ID = 2;
@@ -36,14 +37,19 @@ describe('QuizAttemptService', () => {
   afterEach(() => httpMock.verify());
 
   it('createAttempt_when_response_is_json_payload_maps_to_quiz_attempt_instance', () => {
-    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, QUESTION_ID, false);
+    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_IDS);
     let actual: QuizAttempt | undefined;
 
     service.createAttempt(SESSION_ID).subscribe(a => actual = a);
     const req = httpMock.expectOne(ATTEMPT_URL);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeNull();
-    req.flush({ attemptId: ATTEMPT_ID, sessionId: SESSION_ID, questionId: QUESTION_ID, completed: false });
+    req.flush({
+      attemptId: ATTEMPT_ID,
+      sessionId: SESSION_ID,
+      completed: false,
+      questionIds: QUESTION_IDS
+    });
 
     expect(actual).toBeInstanceOf(QuizAttempt);
     expect(actual).toEqual(expected);
@@ -63,13 +69,18 @@ describe('QuizAttemptService', () => {
   });
 
   it('getAttempt_when_response_is_json_payload_maps_to_quiz_attempt_instance', () => {
-    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, QUESTION_ID, false);
+    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_IDS);
     let actual: QuizAttempt | undefined;
 
     service.getAttempt(SESSION_ID, ATTEMPT_ID).subscribe(a => actual = a);
     const req = httpMock.expectOne(ATTEMPT_BY_ID_URL);
     expect(req.request.method).toBe('GET');
-    req.flush({ attemptId: ATTEMPT_ID, sessionId: SESSION_ID, questionId: QUESTION_ID, completed: false });
+    req.flush({
+      attemptId: ATTEMPT_ID,
+      sessionId: SESSION_ID,
+      completed: false,
+      questionIds: QUESTION_IDS
+    });
 
     expect(actual).toBeInstanceOf(QuizAttempt);
     expect(actual).toEqual(expected);
@@ -80,9 +91,24 @@ describe('QuizAttemptService', () => {
 
     service.getAttempt(SESSION_ID, ATTEMPT_ID).subscribe(a => actual = a);
     httpMock.expectOne(ATTEMPT_BY_ID_URL)
-      .flush({ attemptId: ATTEMPT_ID, sessionId: SESSION_ID, questionId: 0, completed: true });
+      .flush({
+        attemptId: ATTEMPT_ID,
+        sessionId: SESSION_ID,
+        completed: true,
+        questionIds: QUESTION_IDS
+      });
 
     expect(actual?.completed).toBe(true);
+  });
+
+  it('getAttempt_when_response_omits_question_ids_maps_to_empty_list', () => {
+    let actual: QuizAttempt | undefined;
+
+    service.getAttempt(SESSION_ID, ATTEMPT_ID).subscribe(a => actual = a);
+    httpMock.expectOne(ATTEMPT_BY_ID_URL)
+      .flush({ attemptId: ATTEMPT_ID, sessionId: SESSION_ID, completed: false });
+
+    expect(actual).toEqual(new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, []));
   });
 
   it('getAttempt_when_server_responds_404_propagates_error', () => {
