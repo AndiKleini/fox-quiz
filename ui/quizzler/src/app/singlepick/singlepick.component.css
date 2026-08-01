@@ -1,0 +1,53 @@
+/* Single-pick specific: option list mechanics and answer-state highlighting.
+   Shared look (card, titles, button) comes from global styles.css. */
+.options-list {
+    list-style-type: none;
+    padding: 0;
+}
+
+.option-item {
+    margin-bottom: 12px;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.option-item:hover {
+    background-color: #f0f7ff;
+}
+
+.option-checkbox {
+    margin-right: 12px;
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+}
+
+.option-text {
+    flex: 1;
+}
+
+.option-label {
+    font-weight: 600;
+    display: inline-block;
+    min-width: 24px;
+}
+
+.selected {
+    border: 2px solid var(--secondary);
+    background-color: rgba(0, 102, 179, 0.05);
+}
+
+.correct {
+    border: 2px solid var(--correct);
+    background-color: rgba(40, 167, 69, 0.05);
+}
+
+.false {
+    border: 2px solid var(--false);
+    background-color: rgba(200, 23, 44, 0.05);
+}

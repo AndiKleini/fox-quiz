@@ -1,0 +1,62 @@
+# Whole-system bring-up for local testing.
+#
+# This is the "first testing step" toward the KIND deployment: every container
+# is exposed on localhost so the browser-facing URLs the Angular app hard-codes
+# (http://localhost:8080, :4200) resolve without any code change.
+#
+# Host port map:
+#   quizzler-ui   -> http://localhost:4200
+#   quizzler-api  -> http://localhost:8080
+#   quizzler-db   -> localhost:5432
+#
+# Seed: quizzler-api's existing SeedDataInitializer (a CommandLineRunner) seeds
+# the quizzler database on first startup against an empty schema, so quizzler-db
+# comes up seeded once the stack is healthy. It is idempotent on restarts.
+
+services:
+  # --- Infrastructure: PostgreSQL (public image) ---------------------------
+  quizzler-db:
+    image: postgres:16-alpine
+    container_name: quizzler-db-dc
+    environment:
+      POSTGRES_DB: quizzler
+      POSTGRES_USER: quizzler
+      POSTGRES_PASSWORD: quizzler
+    ports:
+      - "5432:5432"
+    volumes:
+      - quizzler-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quizzler -d quizzler"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # --- Backends ------------------------------------------------------------
+  quizzler-api:
+    build:
+      context: ./api/quizzler
+    container_name: quizzler-api-dc
+    depends_on:
+      quizzler-db:
+        condition: service_healthy
+    environment:
+      # Reach the database over the compose network.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://quizzler-db:5432/quizzler
+      SPRING_DATASOURCE_USERNAME: quizzler
+      SPRING_DATASOURCE_PASSWORD: quizzler
+    ports:
+      - "8080:8080"
+
+  # --- Frontends (static bundles served by nginx) --------------------------
+  quizzler-ui:
+    build:
+      context: ./ui/quizzler
+    container_name: quizzler-ui-dc
+    depends_on:
+      - quizzler-api
+    ports:
+      - "4200:80"
+
+volumes:
+  quizzler-db-data:
