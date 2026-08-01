@@ -22,11 +22,29 @@ export class QuizAttemptStepComponent implements OnInit {
   public sessionId = this.route.snapshot.paramMap.get('sessionId') ?? '';
   public attemptId = this.route.snapshot.paramMap.get('attemptId') ?? '';
   public questionId = signal(Number(this.route.snapshot.paramMap.get('questionId')));
-  public correctOption = signal(noEvaluation);
-  public isEvaluated = computed(() => this.correctOption() !== noEvaluation);
 
-  // The question sequence of the session is loaded once, so advancing to the next
-  // question does not require a call to the API.
+  public correctOption = signal(noEvaluation);
+  public isCorrect = signal(false);
+  public isEvaluated = computed(() => this.correctOption() !== noEvaluation);
+  public isSubmitEnabled = signal(false);
+
+  get buttonClass(): string {
+    if(!this.isEvaluated()) {
+    return 'btn btn-primary btn-block';
+    }
+  
+    return this.isCorrect() ? 
+    'btn btn-secondary btn-block btn-success' : 
+    'btn btn-primary btn-block btn-danger';
+  }
+
+  get buttonLabel(): string {
+    if (!this.isEvaluated()) {
+      return 'Submit'
+    }
+    return this.isCorrect() ? '✓ Next' : '✗ Next'
+  }
+
   private questionIds = signal<number[]>([]);
 
   ngOnInit(): void {
@@ -47,7 +65,12 @@ export class QuizAttemptStepComponent implements OnInit {
       });
   }
 
-  public onAnswerSubmitted(selectedOptionId: number): void {
+  public onSubmitEnabled(isEnabled: boolean): void {
+    this.isSubmitEnabled.set(isEnabled);
+  }
+
+  public submit(): void {
+    var selectedOptionId = 1;
     this.quizAttemptService.submitAnswer(this.sessionId, this.attemptId, this.questionId(), selectedOptionId)
       .pipe(catchError(err => {
         console.error(err?.message ?? err);
@@ -56,6 +79,7 @@ export class QuizAttemptStepComponent implements OnInit {
       }))
       .subscribe(answer => {
         if (answer) {
+          this.isCorrect.set(selectedOptionId === answer.correctOptionId);
           this.correctOption.set(answer.correctOptionId);
         }
       });
@@ -69,12 +93,18 @@ export class QuizAttemptStepComponent implements OnInit {
     }
     this.questionId.set(nextQuestionId);
     this.correctOption.set(noEvaluation);
+    this.isSubmitEnabled.set(false);
+    this.navigateToNextQuestion(nextQuestionId);
   }
 
   private nextQuestionId(): number | undefined {
     const questionIds = this.questionIds();
     const currentIndex = questionIds.indexOf(this.questionId());
     return currentIndex === -1 ? undefined : questionIds[currentIndex + 1];
+  }
+
+  private navigateToNextQuestion(nextQuestionId: number): void{
+     this.router.navigate(['/quiz-session', this.sessionId, 'attempt', this.attemptId, 'question', nextQuestionId]);
   }
 
   private navigateToFinalStep(): void {

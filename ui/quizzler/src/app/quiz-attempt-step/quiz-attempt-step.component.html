@@ -1,6 +1,12 @@
 <quizzler-singlepick
     [questionId]="questionId()"
     [correctOption]="correctOption()"
-    (answerSubmitted)="onAnswerSubmitted($event)">
+    (isSubmitEnabled)="onSubmitEnabled($event)">
 </quizzler-singlepick>
-<button *ngIf="isEvaluated()" type="button" (click)="onNext()" class="btn btn-secondary btn-block next-button"> Next </button>
+<button 
+    [disabled]="!isSubmitEnabled()" 
+    type="button" 
+    (click)="isEvaluated() ?  onNext() : submit()" 
+    [class]="buttonClass"> 
+        {{ buttonLabel }} 
+</button>

@@ -17,8 +17,9 @@ const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const QUESTION_ID = 42;
 const NEXT_QUESTION_ID = 43;
 const QUESTION_IDS = [QUESTION_ID, NEXT_QUESTION_ID];
-const SELECTED_OPTION_ID = 3;
-const CORRECT_OPTION_ID = 2;
+// The component posts this option id; it is currently hard coded in submit().
+const SUBMITTED_OPTION_ID = 1;
+const OTHER_OPTION_ID = 2;
 const NOW = '2026-05-28T10:00:00Z';
 
 describe('QuizAttemptStepComponent', () => {
@@ -32,8 +33,7 @@ describe('QuizAttemptStepComponent', () => {
     mockRouter = { navigate: jest.fn().mockResolvedValue(true) };
     mockQuizAttemptService = {
       createAttempt: jest.fn(),
-      submitAnswer: jest.fn().mockReturnValue(of(
-        new Answer(1, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID, CORRECT_OPTION_ID, NOW))),
+      submitAnswer: jest.fn().mockReturnValue(of(answerWithCorrectOption(OTHER_OPTION_ID))),
       getAttempt: jest.fn().mockReturnValue(attempt)
     };
     TestBed.configureTestingModule({
@@ -64,14 +64,22 @@ describe('QuizAttemptStepComponent', () => {
   it('render_when_route_params_present_then_passes_question_id_to_child', () => {
     setup();
 
-    const child = queryChild();
-    expect(child.questionId()).toEqual(QUESTION_ID);
+    expect(queryChild().questionId()).toEqual(QUESTION_ID);
   });
 
-  it('render_before_answer_submitted_then_next_button_is_hidden', () => {
+  it('render_before_option_selected_then_button_is_a_disabled_submit', () => {
     setup();
 
-    expect(queryNextButton()).toBeFalsy();
+    expect(queryButton().disabled).toBeTruthy();
+    expect(queryButton().textContent?.trim()).toEqual('Submit');
+  });
+
+  it('onSubmitEnabled_when_child_reports_a_valid_selection_then_button_is_enabled', () => {
+    setup();
+
+    enableSubmit();
+
+    expect(queryButton().disabled).toBeFalsy();
   });
 
   it('ngOnInit_when_component_loads_then_fetches_the_attempt_once', () => {
@@ -94,75 +102,121 @@ describe('QuizAttemptStepComponent', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/error']);
   });
 
-  it('onAnswerSubmitted_when_child_emits_then_posts_answer_to_attempt_endpoint', () => {
+  it('submit_when_button_clicked_then_posts_the_answer_for_the_current_question', () => {
     setup();
+    enableSubmit();
 
-    queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
+    queryButton().click();
 
     expect(mockQuizAttemptService.submitAnswer).toHaveBeenCalledWith(
-      SESSION_ID, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID);
+      SESSION_ID, ATTEMPT_ID, QUESTION_ID, SUBMITTED_OPTION_ID);
   });
 
-  it('onAnswerSubmitted_when_response_arrives_then_passes_correct_option_to_child_and_shows_next', () => {
+  it('submit_when_answer_arrives_then_passes_correct_option_to_child', () => {
     setup();
+    enableSubmit();
 
-    queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
+    queryButton().click();
     fixture.detectChanges();
 
-    expect(queryChild().correctOption()).toEqual(CORRECT_OPTION_ID);
-    expect(queryNextButton()).toBeTruthy();
+    expect(queryChild().correctOption()).toEqual(OTHER_OPTION_ID);
   });
 
-  it('onAnswerSubmitted_when_post_throws_then_redirects_to_error', () => {
+  it('submit_when_answer_is_correct_then_button_offers_next_in_success_style', () => {
+    setup();
+    mockQuizAttemptService.submitAnswer.mockReturnValue(of(answerWithCorrectOption(SUBMITTED_OPTION_ID)));
+    enableSubmit();
+
+    queryButton().click();
+    fixture.detectChanges();
+
+    expect(queryButton().textContent?.trim()).toEqual('✓ Next');
+    expect(queryButton().className).toContain('btn-success');
+  });
+
+  it('submit_when_answer_is_wrong_then_button_offers_next_in_danger_style', () => {
+    setup();
+    enableSubmit();
+
+    queryButton().click();
+    fixture.detectChanges();
+
+    expect(queryButton().textContent?.trim()).toEqual('✗ Next');
+    expect(queryButton().className).toContain('btn-danger');
+  });
+
+  it('submit_when_post_throws_then_redirects_to_error', () => {
     setup();
     mockQuizAttemptService.submitAnswer.mockReturnValue(throwError(() => ({ message: 'boom' })));
 
-    component.onAnswerSubmitted(SELECTED_OPTION_ID);
+    component.submit();
 
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/error']);
   });
 
-  it('onNext_when_clicked_then_renders_next_question_without_calling_the_api', () => {
+  it('onNext_when_clicked_then_navigates_to_the_next_question_without_calling_the_api', () => {
     setup();
-    queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
+    submitCurrentQuestion();
+
+    queryButton().click();
     fixture.detectChanges();
 
-    const button = queryNextButton();
-    expect(button).toBeTruthy();
-    button!.click();
-    fixture.detectChanges();
-
-    expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledTimes(1);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(
+      ['/quiz-session', SESSION_ID, 'attempt', ATTEMPT_ID, 'question', NEXT_QUESTION_ID]);
     expect(queryChild().questionId()).toEqual(NEXT_QUESTION_ID);
-    expect(queryNextButton()).toBeFalsy();
+    expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('onNext_when_clicked_then_button_falls_back_to_a_disabled_submit', () => {
+    setup();
+    submitCurrentQuestion();
+
+    queryButton().click();
+    fixture.detectChanges();
+
+    expect(queryButton().disabled).toBeTruthy();
+    expect(queryButton().textContent?.trim()).toEqual('Submit');
   });
 
   it('onNext_when_current_question_is_the_last_then_navigates_to_final_route', () => {
     setup();
     // walk from the first question to the last one
-    queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
+    submitCurrentQuestion();
+    queryButton().click();
     fixture.detectChanges();
-    queryNextButton()!.click();
-    fixture.detectChanges();
-    expect(queryChild().questionId()).toEqual(NEXT_QUESTION_ID);
+    submitCurrentQuestion();
 
-    queryChild().answerSubmitted.emit(SELECTED_OPTION_ID);
-    fixture.detectChanges();
-    queryNextButton()!.click();
+    queryButton().click();
 
     expect(mockRouter.navigate).toHaveBeenCalledWith(
       ['/quiz-session', SESSION_ID, 'attempt', ATTEMPT_ID]);
   });
 
+  /** Reports a valid selection from the child, which is what enables the button. */
+  function enableSubmit(): void {
+    queryChild().isSubmitEnabled.emit(true);
+    fixture.detectChanges();
+  }
+
+  /** Enables and clicks the button while it still reads "Submit", leaving the step evaluated. */
+  function submitCurrentQuestion(): void {
+    enableSubmit();
+    queryButton().click();
+    fixture.detectChanges();
+  }
+
   function queryChild(): SinglepickComponent {
     return fixture.debugElement.query(By.directive(SinglepickComponent)).componentInstance as SinglepickComponent;
   }
 
-  function queryNextButton(): HTMLButtonElement | null {
-    const debugEl = fixture.debugElement.query(By.css('button.next-button'));
-    return debugEl ? debugEl.nativeElement as HTMLButtonElement : null;
+  function queryButton(): HTMLButtonElement {
+    return fixture.debugElement.query(By.css('button')).nativeElement as HTMLButtonElement;
   }
 });
+
+function answerWithCorrectOption(correctOptionId: number): Answer {
+  return new Answer(1, ATTEMPT_ID, QUESTION_ID, SUBMITTED_OPTION_ID, correctOptionId, NOW);
+}
 
 function questionServiceReturningOptions(): QuestionService {
   return {

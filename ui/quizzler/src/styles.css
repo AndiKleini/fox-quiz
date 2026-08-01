@@ -102,6 +102,24 @@ h1 {
     vertical-align: text-bottom;
 }
 
+.btn-success {
+  background-color: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+.btn-success:hover:not(:disabled) {
+  background-color: #15803d;
+  border-color: #15803d;
+}
+
+/* Danger (incorrect answer) */
+.btn-danger {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
 /* Status / message text */
 .message {
     padding: 15px;

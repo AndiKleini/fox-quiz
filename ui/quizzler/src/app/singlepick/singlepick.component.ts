@@ -27,7 +27,7 @@ export class SinglepickComponent {
 
   public questionId = input.required<number>();
   public correctOption = input<number>(noEvaluation);
-  public answerSubmitted = output<number>();
+  public isSubmitEnabled = output<boolean>();
 
   public singlePickQuestion = toSignal(
     toObservable(this.questionId).pipe(
@@ -42,14 +42,12 @@ export class SinglepickComponent {
     selectedOption: [optionDefaultValue, [this.anyOptionSelectedValidator()]]
   });
 
-  submit() {
-    if (!this.singlePickQuestion()) {
-      return;
-    }
-    const selectedOptionId = Number(this.singlePickForm.get('selectedOption')?.value);
-    this.answerSubmitted.emit(selectedOptionId);
+  ngOnInit(): void {
+    this.singlePickForm.statusChanges.subscribe((status) => {
+        this.isSubmitEnabled.emit(status === 'VALID');
+    });
   }
-
+    
   private anyOptionSelectedValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
       return control.value === optionDefaultValue ? { errNoOptionSelected: true } : null;

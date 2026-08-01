@@ -50,22 +50,23 @@ describe('SinglepickComponent', () => {
     expect(component.singlePickForm.get('selectedOption')?.value).toEqual(optionId);
   });
 
-  it.each(availableOptions)('submit_when_option_selected_then_emits_selected_option', async (optionId) => {
+  it.each(availableOptions)('selectOption_when_clicked_then_emits_submit_enabled', async (optionId) => {
     await setup();
-    let emitted: number | undefined;
-    component.answerSubmitted.subscribe(value => (emitted = value));
+    const emitted: boolean[] = [];
+    component.isSubmitEnabled.subscribe(value => emitted.push(value));
+
     selectOptionById(optionId.toString());
-    fixture.detectChanges();
 
-    querySubmitButton(fixture).click();
-
-    expect(emitted).toEqual(optionId);
+    expect(emitted).toEqual([true]);
   });
 
-  it('submit_when_no_option_selected_then_button_is_disabled', async () => {
+  it('render_before_any_option_selected_then_submit_stays_disabled', async () => {
     await setup();
+    const emitted: boolean[] = [];
+    component.isSubmitEnabled.subscribe(value => emitted.push(value));
 
-    expect(querySubmitButton(fixture).disabled).toBeTruthy();
+    expect(emitted).toEqual([]);
+    expect(component.singlePickForm.valid).toBeFalsy();
   });
 
   it.each(availableOptions)('render_when_correct_option_provided_then_displays_correct_and_false_options', async (correctOptionId) => {
@@ -81,40 +82,26 @@ describe('SinglepickComponent', () => {
     });
   });
 
-  it('render_when_evaluated_and_answer_correct_then_submit_replaced_by_green_correct_label', async () => {
-    await setup();
-    selectOptionById('2');
-    fixture.detectChanges();
-    fixture.componentRef.setInput('correctOption', 2);
-    fixture.detectChanges();
+  it('render_when_evaluated_then_options_are_locked_for_further_selection', async () => {
+    await setup(2);
 
-    expect(fixture.debugElement.query(By.css('button[type=submit]'))).toBeFalsy();
-    const label = fixture.debugElement.query(By.css('.question-evaluated-label'));
-    expect(label).toBeTruthy();
-    expect(label.nativeElement.textContent.trim()).toEqual('Correct');
-    expect(label.classes['message-correct']).toBeTruthy();
-    expect(label.classes['message-error']).toBeFalsy();
+    availableOptions.forEach(id => {
+      const radio = document.getElementById(`${id}`) as HTMLInputElement;
+      expect(radio).toBeTruthy();
+      expect(radio.disabled).toBeTruthy();
+    });
   });
 
-  it('render_when_evaluated_and_answer_wrong_then_submit_replaced_by_red_wrong_label', async () => {
+  it('render_when_not_evaluated_then_no_option_is_marked_correct_or_false', async () => {
     await setup();
-    selectOptionById('2');
-    fixture.detectChanges();
-    fixture.componentRef.setInput('correctOption', 3);
-    fixture.detectChanges();
 
-    expect(fixture.debugElement.query(By.css('button[type=submit]'))).toBeFalsy();
-    const label = fixture.debugElement.query(By.css('.question-evaluated-label'));
-    expect(label).toBeTruthy();
-    expect(label.nativeElement.textContent.trim()).toEqual('Wrong');
-    expect(label.classes['message-error']).toBeTruthy();
-    expect(label.classes['message-correct']).toBeFalsy();
+    availableOptions.forEach(id => {
+      const element = fixture.debugElement.query(By.css(`#optcontainer-${id}`));
+      expect(element.classes['correct']).toBeFalsy();
+      expect(element.classes['false']).toBeFalsy();
+    });
   });
 });
-
-function querySubmitButton(fixture: ComponentFixture<SinglepickComponent>) {
-  return fixture.debugElement.query(By.css('button[type=submit]')).nativeElement;
-}
 
 function questionServiceReturningOptions(): QuestionService {
   return {
