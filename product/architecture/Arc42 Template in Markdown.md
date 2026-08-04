@@ -117,8 +117,109 @@ flowchart TB
 | **quizzler-ui** | Angular SPA for participants/moderator: join a quiz, answer single-pick questions, see results. Talks to `quizzler-api` over REST. |
 | **quizzler-api** | Core domain backend: questions, quiz sessions, attempts and answers. |
 
-Level 2 — Internal Structure of the Backend
--------------------------------------------
+Level 2 — Internal Structure of the Building Blocks
+---------------------------------------------------
+
+### quizzler-ui (Angular)
+
+Standalone-component application (no NgModules). All wiring is done in
+`app.config.ts`; navigation between the steps of a quiz session is expressed
+as routes, so the URL is the single source of truth for "where am I in the
+quiz" (`sessionId` / `attemptId` / `questionId`).
+
+Three layers:
+
+- **Routed components** — one component per step of the quiz session.
+- **Presentational component** — `SinglepickComponent`, the only question-type
+  component so far; owned by the attempt step, never routed to directly.
+- **Services** — root-provided, stateless HTTP facades over `quizzler-api`;
+  they map the JSON payloads onto the plain data classes in `entities/`.
+
+```mermaid
+flowchart TB
+  subgraph boot["Bootstrap"]
+    main["main.ts"]
+    cfg["app.config.ts<br/>provideRouter · provideHttpClient"]
+    rts["app.routes.ts"]
+  end
+
+  app["AppComponent<br/><i>quizzler-app-root</i><br/>&lt;router-outlet&gt;"]
+
+  subgraph routed["Routed components"]
+    direction TB
+    sess["QuizSessionComponent<br/><i>/quiz-session/:sessionId</i>"]
+    step["QuizAttemptStepComponent<br/><i>…/attempt/:attemptId/question/:questionId</i>"]
+    fin["QuizAttemptStepFinalComponent<br/><i>…/attempt/:attemptId</i>"]
+    err["ErrorComponent<br/><i>/error</i>"]
+  end
+
+  sp["SinglepickComponent<br/><i>quizzler-singlepick</i><br/>Reactive Forms"]
+  spin["LoadingSpinnerComponent<br/>(standalone, currently unused)"]
+
+  subgraph svc["services/ — providedIn: 'root'"]
+    direction TB
+    ss["SessionService"]
+    qas["QuizAttemptService"]
+    qs["QuestionService"]
+  end
+
+  ent["entities/<br/>QuizSession · QuizAttempt · Answer<br/>SinglePickQuestion · SingePickOption"]
+  http["HttpClient"]
+  api(["quizzler-api (REST)"])
+
+  main --> cfg --> app
+  cfg -.-> rts
+  rts -.->|activates| routed
+  app --> routed
+
+  step -->|"child component"| sp
+
+  sess -->|getSessionById| ss
+  sess -->|createAttempt| qas
+  step -->|"getAttempt · submitAnswer"| qas
+  sp   -->|getSinglePickQuestionById| qs
+
+  ss & qas & qs --> http --> api
+  ss & qas & qs -.->|"maps to"| ent
+
+  classDef comp fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+  classDef service fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
+  classDef ext fill:#f1f5f9,stroke:#64748b,color:#334155;
+  classDef unused fill:#f8fafc,stroke:#cbd5e1,color:#94a3b8,stroke-dasharray: 4 3;
+  class app,sess,step,fin,err,sp comp;
+  class ss,qas,qs service;
+  class http,api,ent,main,cfg,rts ext;
+  class spin unused;
+```
+
+| Building block | Responsibility |
+| -------------- | -------------- |
+| `AppComponent` | Application shell; hosts the `<router-outlet>`. Holds no quiz state. |
+| `QuizSessionComponent` | Landing page for a session. Loads the session (`SessionService`), renders "not found" for the default session, and on *Start Quiz* creates an attempt (`QuizAttemptService`) and navigates to the first question. |
+| `QuizAttemptStepComponent` | **Controller of one quiz step.** Owns the answer state (`selectedOptionId`, `correctOption`, `isCorrect`, `isSubmitEnabled`), the question sequence of the attempt, the unified *Submit / Next* button and all navigation (next question or final step). |
+| `SinglepickComponent` | Renders one single-pick question and captures the selection via a Reactive Form. Loads the question itself, reports validity upwards, and applies the `selected` / `correct` / `false` highlighting once evaluated. Knows nothing about attempts, navigation or submission. |
+| `QuizAttemptStepFinalComponent` | Completion page of an attempt; purely presentational, reads its ids from the route. |
+| `ErrorComponent` | Generic error page; every failing service call routes here. |
+| `LoadingSpinnerComponent` | Standalone spinner, not referenced by any template yet (the session page renders a plain "Loading…" text instead). |
+| `services/` | Thin HTTP facades (`SessionService`, `QuizAttemptService`, `QuestionService`), root-provided and stateless. |
+| `entities/` | Plain data classes shared as HTTP response types and view models. |
+
+**Communication between attempt step and question component**
+
+The parent/child contract deliberately mixes two mechanisms:
+
+| Direction | Mechanism | Members |
+| --------- | --------- | ------- |
+| Parent → child | `input()` (read-only) | `questionId`, `correctOption` |
+| Child → parent | `output()` | `isSubmitEnabled` |
+| Child → parent | **shared `WritableSignal` passed as input** | `selectedOptionId`, `isCorrect` |
+
+Passing writable signals down (instead of a second `output()`) lets the child
+push the current selection and the correctness verdict into the parent's state
+without an event round-trip, at the price of the child writing into state it
+does not own. This is the one place in the frontend where the
+"data down / events up" rule is broken — it should be revisited when a second
+question type is added and the contract has to be generalised.
 
 ### quizzler-api (`com.quizzler.api`)
 
@@ -202,7 +303,93 @@ There are many notations for describing scenarios, e.g.
 Scenarios
 ---------
 
-Is kept empty.
+### Scenario 1 — Answering a question (QuizAttemptStepComponent ↔ SinglepickComponent)
+
+Architecturally the most relevant frontend scenario: it shows the split of
+responsibilities between the *step controller* (state, submission, navigation)
+and the *question component* (rendering, selection, validity), and how the two
+signal-based directions of the contract are used.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Participant
+    participant R as Router
+    participant Step as QuizAttemptStepComponent
+    participant SP as SinglepickComponent
+    participant QAS as QuizAttemptService
+    participant QS as QuestionService
+    participant API as quizzler-api
+
+    Note over R,Step: activation of …/attempt/:attemptId/question/:questionId
+
+    R->>Step: activate (route params)
+    activate Step
+    Step->>QAS: getAttempt(sessionId, attemptId)
+    QAS->>API: GET /session/{s}/attempt/{a}
+    API-->>QAS: QuizAttemptDto
+    QAS-->>Step: QuizAttempt
+    Step->>Step: questionIds.set(attempt.questionIds)
+
+    Step->>SP: render [questionId] [correctOption]<br/>[selectedOptionId] [isCorrect] (isSubmitEnabled)
+    activate SP
+    SP->>QS: getSinglePickQuestionById(questionId)
+    QS->>API: GET /question/{id}
+    API-->>QS: SinglePickQuestionDto (no correctOptionId)
+    QS-->>SP: SinglePickQuestion
+    SP-->>U: render title, text, options
+
+    U->>SP: select option
+    SP->>Step: selectedOptionId.update(id)
+    Note right of SP: written through the shared WritableSignal
+    SP->>Step: isSubmitEnabled.emit(true)
+    Note right of SP: form status VALID
+    Step-->>U: enable "Submit" button
+    deactivate SP
+
+    U->>Step: click "Submit"
+    Step->>QAS: submitAnswer(sessionId, attemptId, questionId, selectedOptionId)
+    QAS->>API: POST /session/{s}/attempt/{a}/answer
+    API-->>QAS: AnswerDto (incl. correctOptionId)
+    QAS-->>Step: Answer
+    Step->>Step: correctOption.set(answer.correctOptionId)
+
+    activate SP
+    Step->>SP: [correctOption] changed
+    SP->>SP: isEvaluated() → true
+    SP->>Step: isCorrect.update(true) if selected == correct
+    SP-->>U: highlight correct/false, disable radios
+    deactivate SP
+    Step-->>U: button becomes "✓ Next" / "✗ Next"
+
+    U->>Step: click "Next"
+    alt further question in attempt
+        Step->>Step: reset correctOption, isCorrect,<br/>selectedOptionId, isSubmitEnabled
+        Step->>Step: questionId.set(nextQuestionId)
+        Step->>R: navigate(…/question/{next})
+        Note over Step,SP: the component instance is reused —<br/>the questionId signal, not ngOnInit,<br/>triggers the reload in the child
+        Step->>SP: [questionId] changed → reload question
+    else no further question
+        Step->>R: navigate(…/attempt/{attemptId})
+        Note right of R: QuizAttemptStepFinalComponent
+    end
+    deactivate Step
+```
+
+**Notes on the scenario**
+
+- The correct answer never reaches the client before submission: `GET /question/{id}`
+  returns a DTO without `correctOptionId`; it is only part of the answer response.
+- Every failing service call is handled identically (`catchError` → log →
+  navigate to `/error`), so there is no partial-failure UI in this iteration.
+- The question reload after *Next* is driven by
+  `toObservable(questionId) → switchMap(...)` in the child, not by component
+  re-creation — Angular reuses the routed component instance when only a route
+  parameter changes.
+- Because the child's form keeps its previous value across the step change, the
+  *Submit* button stays disabled until the participant makes a new selection
+  (the form status only re-emits on change). This works, but it is an implicit
+  dependency between the parent's state reset and the child's form state.
 
 Deployment View 
 ===============
