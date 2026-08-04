@@ -68,7 +68,7 @@ export class QuizAttemptStepComponent implements OnInit {
   }
 
   public submit(): void {
-    var selectedOptionId = this.selectedOptionId();
+    const selectedOptionId = this.selectedOptionId();
     this.quizAttemptService.submitAnswer(this.sessionId, this.attemptId, this.questionId(), selectedOptionId)
       .pipe(catchError(err => {
         console.error(err?.message ?? err);

@@ -1,4 +1,4 @@
-import { Component, Input, signal, Signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
 @Component({
@@ -10,8 +10,7 @@ import { ActivatedRoute } from '@angular/router';
 })
 export class QuizAttemptStepFinalComponent {
   
+  private route = inject(ActivatedRoute);
   public sessionId = this.route.snapshot.paramMap.get('sessionId') ?? '';
   public attemptId = this.route.snapshot.paramMap.get('attemptId') ?? '';
-
-  constructor(private route: ActivatedRoute) { }
 }

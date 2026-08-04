@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, WritableSignal } from '@angular/core';
+import { Component, computed, effect, inject, input, OnInit, output, WritableSignal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormGroup,
@@ -21,7 +21,7 @@ const noEvaluation = -1;
   templateUrl: './singlepick.component.html',
   styleUrl: './singlepick.component.css'
 })
-export class SinglepickComponent {
+export class SinglepickComponent implements OnInit {
   private formBuilder = inject(FormBuilder);
   private questionService = inject(QuestionService);
 
@@ -47,7 +47,7 @@ export class SinglepickComponent {
       () => {
         if (this.selectedOptionId()() === this.correctOption()) {
           console.log(`Selected option ${this.selectedOptionId()()} is correct`);
-          this.isCorrect().update(v => true);
+          this.isCorrect().update(() => true);
         }
       },
       { allowSignalWrites: true });
@@ -56,7 +56,7 @@ export class SinglepickComponent {
   ngOnInit(): void {
     this.singlePickForm.get('selectedOption')?.valueChanges.subscribe((value) => {
       console.log(`Selected option changed to ${value}`);
-      this.selectedOptionId().update(v => Number(value));
+      this.selectedOptionId().update(() => Number(value));
     });
     this.singlePickForm.statusChanges.subscribe((status) => {
       this.isSubmitEnabled.emit(status === 'VALID');
