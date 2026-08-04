@@ -23,6 +23,7 @@ export class QuizAttemptStepComponent implements OnInit {
   public attemptId = this.route.snapshot.paramMap.get('attemptId') ?? '';
   public questionId = signal(Number(this.route.snapshot.paramMap.get('questionId')));
 
+  public selectedOptionId = signal(0);
   public correctOption = signal(noEvaluation);
   public isCorrect = signal(false);
   public isEvaluated = computed(() => this.correctOption() !== noEvaluation);
@@ -59,9 +60,6 @@ export class QuizAttemptStepComponent implements OnInit {
           return;
         }
         this.questionIds.set(attempt.questionIds);
-        if (attempt.completed) {
-          this.navigateToFinalStep();
-        }
       });
   }
 
@@ -70,7 +68,7 @@ export class QuizAttemptStepComponent implements OnInit {
   }
 
   public submit(): void {
-    var selectedOptionId = 1;
+    var selectedOptionId = this.selectedOptionId();
     this.quizAttemptService.submitAnswer(this.sessionId, this.attemptId, this.questionId(), selectedOptionId)
       .pipe(catchError(err => {
         console.error(err?.message ?? err);
@@ -79,7 +77,6 @@ export class QuizAttemptStepComponent implements OnInit {
       }))
       .subscribe(answer => {
         if (answer) {
-          this.isCorrect.set(selectedOptionId === answer.correctOptionId);
           this.correctOption.set(answer.correctOptionId);
         }
       });
@@ -94,6 +91,8 @@ export class QuizAttemptStepComponent implements OnInit {
     this.questionId.set(nextQuestionId);
     this.correctOption.set(noEvaluation);
     this.isSubmitEnabled.set(false);
+    this.isCorrect.set(false);
+    this.selectedOptionId.set(0);
     this.navigateToNextQuestion(nextQuestionId);
   }
 

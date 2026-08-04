@@ -1,9 +1,12 @@
 <quizzler-singlepick
     [questionId]="questionId()"
     [correctOption]="correctOption()"
+    [selectedOptionId]="selectedOptionId"
+    [isCorrect]="isCorrect"
     (isSubmitEnabled)="onSubmitEnabled($event)">
 </quizzler-singlepick>
 <button 
+    testid="submit-next-button"
     [disabled]="!isSubmitEnabled()" 
     type="button" 
     (click)="isEvaluated() ?  onNext() : submit()" 

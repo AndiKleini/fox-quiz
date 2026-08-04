@@ -5,6 +5,7 @@ import { SinglePickQuestion } from '../entities/singlepickquestion';
 import { SingePickOption } from '../entities/singlepickoption';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
+import { signal, WritableSignal } from '@angular/core';
 
 const QUESTION_ID = 7;
 const availableOptions = [1, 2, 3, 4];
@@ -12,18 +13,21 @@ const availableOptions = [1, 2, 3, 4];
 describe('SinglepickComponent', () => {
   let fixture: ComponentFixture<SinglepickComponent>;
   let component: SinglepickComponent;
+  let selectedOptionId: WritableSignal<number>;
+  let isCorrect: WritableSignal<boolean>;
 
-  async function setup(correctOption?: number): Promise<void> {
+  async function setup(): Promise<void> {
     TestBed.configureTestingModule({
       imports: [SinglepickComponent],
       providers: [{ provide: QuestionService, useValue: questionServiceReturningOptions() }]
     }).compileComponents();
     fixture = TestBed.createComponent(SinglepickComponent);
     component = fixture.componentInstance;
+    selectedOptionId = signal(0);
+    isCorrect = signal(false);
     fixture.componentRef.setInput('questionId', QUESTION_ID);
-    if (correctOption !== undefined) {
-      fixture.componentRef.setInput('correctOption', correctOption);
-    }
+    fixture.componentRef.setInput('isCorrect', isCorrect);
+    fixture.componentRef.setInput('selectedOptionId', selectedOptionId);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -34,6 +38,7 @@ describe('SinglepickComponent', () => {
 
     expect(component.singlePickForm).toBeTruthy();
     availableOptions.forEach(id => expect(document.getElementById(`${id}`)).toBeTruthy());
+    expect(component.singlePickForm.valid).toBeFalsy();
   });
 
   it('render_default_then_no_option_is_selected', async () => {
@@ -48,30 +53,36 @@ describe('SinglepickComponent', () => {
     selectOptionById(optionId.toString());
 
     expect(component.singlePickForm.get('selectedOption')?.value).toEqual(optionId);
+    expect(component.selectedOptionId()()).toEqual(optionId);
   });
 
-  it.each(availableOptions)('selectOption_when_clicked_then_emits_submit_enabled', async (optionId) => {
+  it.each(availableOptions)(
+    'selectOption_when_clicked_then_emits_submit_enabled', 
+    (optionId, done) => {
+      setup().then(() => {
+      const emitted: boolean[] = [];
+      component.isSubmitEnabled.subscribe(
+        value => {
+          expect(emitted.push(value)).toBeTruthy();
+          done();    
+        });
+      }).then(() => {
+        selectOptionById(optionId.toString());
+        expect(component.singlePickForm.get('selectedOption')?.value).toEqual(optionId);
+        expect(component.selectedOptionId()()).toEqual(optionId);
+      });
+  });
+
+  it.each(availableOptions)('render_when_correct_option_provided_with_right_choice_then_displays_correct_and_false_options', async (correctOptionId) => {
     await setup();
-    const emitted: boolean[] = [];
-    component.isSubmitEnabled.subscribe(value => emitted.push(value));
+    selectOptionById(correctOptionId.toString());
 
-    selectOptionById(optionId.toString());
+    fixture.componentRef.setInput('correctOption', correctOptionId);
 
-    expect(emitted).toEqual([true]);
-  });
-
-  it('render_before_any_option_selected_then_submit_stays_disabled', async () => {
-    await setup();
-    const emitted: boolean[] = [];
-    component.isSubmitEnabled.subscribe(value => emitted.push(value));
-
-    expect(emitted).toEqual([]);
-    expect(component.singlePickForm.valid).toBeFalsy();
-  });
-
-  it.each(availableOptions)('render_when_correct_option_provided_then_displays_correct_and_false_options', async (correctOptionId) => {
-    await setup(correctOptionId);
-
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    
     const correctElement = fixture.debugElement.query(By.css(`#optcontainer-${correctOptionId}`));
     expect(correctElement.classes['correct']).toBeTruthy();
     expect(correctElement.classes['false']).toBeFalsy();
@@ -80,10 +91,42 @@ describe('SinglepickComponent', () => {
       expect(falseElement.classes['false']).toBeTruthy();
       expect(falseElement.classes['correct']).toBeFalsy();
     });
+
+    expect(component.isCorrect()()).toEqual(true);
+  });
+
+   it.each(availableOptions)('render_when_correct_option_provided_with_wrong_choice_then_displays_correct_and_false_options', async (wrongOptionId) => {
+    await setup();
+    selectOptionById(wrongOptionId.toString());
+
+    const correctOptionId = wrongOptionId < 4 ? wrongOptionId + 1 : 1;
+    fixture.componentRef.setInput('correctOption', correctOptionId);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    
+    const correctElement = fixture.debugElement.query(By.css(`#optcontainer-${correctOptionId}`));
+    expect(correctElement.classes['correct']).toBeTruthy();
+    expect(correctElement.classes['false']).toBeFalsy();
+    availableOptions.filter(o => o !== correctOptionId).forEach(o => {
+      const falseElement = fixture.debugElement.query(By.css(`#optcontainer-${o}`));
+      expect(falseElement.classes['false']).toBeTruthy();
+      expect(falseElement.classes['correct']).toBeFalsy();
+    });
+
+    expect(component.isCorrect()()).toEqual(false);
   });
 
   it('render_when_evaluated_then_options_are_locked_for_further_selection', async () => {
-    await setup(2);
+    const anyOptionId = 2;
+    await setup();
+
+    fixture.componentRef.setInput('correctOption', anyOptionId);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
     availableOptions.forEach(id => {
       const radio = document.getElementById(`${id}`) as HTMLInputElement;

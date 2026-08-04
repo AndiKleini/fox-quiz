@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output, WritableSignal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormGroup,
@@ -27,6 +27,8 @@ export class SinglepickComponent {
 
   public questionId = input.required<number>();
   public correctOption = input<number>(noEvaluation);
+  public isCorrect = input.required<WritableSignal<boolean>>();
+  public selectedOptionId = input.required<WritableSignal<number>>();
   public isSubmitEnabled = output<boolean>();
 
   public singlePickQuestion = toSignal(
@@ -35,16 +37,29 @@ export class SinglepickComponent {
     )
   );
   public isEvaluated = computed(() => this.correctOption() !== noEvaluation);
-  public isAnswerCorrect = computed(() =>
-    this.isEvaluated() &&
-    Number(this.singlePickForm.get('selectedOption')?.value) === this.correctOption());
+ 
   public singlePickForm: FormGroup = this.formBuilder.group({
     selectedOption: [optionDefaultValue, [this.anyOptionSelectedValidator()]]
   });
 
+  constructor() {
+    effect(
+      () => {
+        if (this.selectedOptionId()() === this.correctOption()) {
+          console.log(`Selected option ${this.selectedOptionId()()} is correct`);
+          this.isCorrect().update(v => true);
+        }
+      },
+      { allowSignalWrites: true });
+  }
+
   ngOnInit(): void {
+    this.singlePickForm.get('selectedOption')?.valueChanges.subscribe((value) => {
+      console.log(`Selected option changed to ${value}`);
+      this.selectedOptionId().update(v => Number(value));
+    });
     this.singlePickForm.statusChanges.subscribe((status) => {
-        this.isSubmitEnabled.emit(status === 'VALID');
+      this.isSubmitEnabled.emit(status === 'VALID');
     });
   }
     
