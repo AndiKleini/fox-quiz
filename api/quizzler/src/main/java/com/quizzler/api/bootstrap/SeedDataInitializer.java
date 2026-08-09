@@ -85,12 +85,14 @@ public class SeedDataInitializer implements CommandLineRunner {
         }
 
         // Seed workshop sessions
-        seedWorkshopSession();
+        seedWorkshopSession(new ClassPathResource("workshop-questions.json"));
+
+        seedWorkshopSession(new ClassPathResource("isaqb-questions.json"));
     }
 
-    private void seedWorkshopSession() {
+    private void seedWorkshopSession(ClassPathResource classPathResource) {
         try {
-            ClassPathResource resource = new ClassPathResource("workshop-questions.json");
+            ClassPathResource resource = classPathResource;
             InputStream inputStream = resource.getInputStream();
             List<SessionDto> sessionDtos = objectMapper.readValue(
                     inputStream, new TypeReference<List<SessionDto>>() {});
