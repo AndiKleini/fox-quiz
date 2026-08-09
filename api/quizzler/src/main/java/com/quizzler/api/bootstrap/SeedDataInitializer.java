@@ -5,12 +5,15 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizzler.api.domain.QuizSession;
 import com.quizzler.api.domain.QuizSpecification;
 import com.quizzler.api.domain.MultiPickQuestion;
+import com.quizzler.api.domain.Question;
+import com.quizzler.api.domain.QuestionType;
 import com.quizzler.api.domain.OptionState;
 import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
@@ -116,9 +119,46 @@ public class SeedDataInitializer implements CommandLineRunner {
     }
 
     private long seedQuestionFromDto(QuestionDto dto) {
-        SinglePickQuestion question = new SinglePickQuestion(dto.title, dto.text);
-        dto.options.forEach(text -> question.addOption(new QuestionOption(text, stateOf(text, dto.correctOption))));
+        validate(dto);
+        Question question = newQuestion(dto);
+        dto.options.forEach(text -> question.addOption(new QuestionOption(
+                text,
+                dto.correctOptions.contains(text) ? OptionState.CORRECT : OptionState.INCORRECT)));
         return questionRepository.save(question).getId();
+    }
+
+    private static Question newQuestion(QuestionDto dto) {
+        QuestionType type = dto.type == null ? QuestionType.SINGLE_PICK : QuestionType.valueOf(dto.type);
+        switch (type) {
+            case SINGLE_PICK:
+                return new SinglePickQuestion(dto.title, dto.text);
+            case MULTI_PICK:
+                return new MultiPickQuestion(dto.title, dto.text);
+            default:
+                throw new IllegalStateException("Question '" + dto.title + "' has an unsupported type " + type);
+        }
+    }
+
+    /**
+     * A correct option that matches no option text would silently produce a question with fewer
+     * correct options than intended, so the seed data is rejected instead.
+     */
+    private static void validate(QuestionDto dto) {
+        if (dto.correctOptions == null || dto.correctOptions.isEmpty()) {
+            throw new IllegalStateException("Question '" + dto.title + "' has no correct options");
+        }
+        List<String> unknown = dto.correctOptions.stream()
+                .filter(correctOption -> !dto.options.contains(correctOption))
+                .collect(Collectors.toList());
+        if (!unknown.isEmpty()) {
+            throw new IllegalStateException(
+                    "Question '" + dto.title + "' declares correct options that are no options: " + unknown);
+        }
+        if (QuestionType.SINGLE_PICK.name().equals(dto.type == null ? QuestionType.SINGLE_PICK.name() : dto.type)
+                && dto.correctOptions.size() != 1) {
+            throw new IllegalStateException(
+                    "Single pick question '" + dto.title + "' must have exactly one correct option");
+        }
     }
 
     static class SessionDto {
@@ -129,8 +169,10 @@ public class SeedDataInitializer implements CommandLineRunner {
     static class QuestionDto {
         public String title;
         public String text;
+        /** Question type, defaults to {@link QuestionType#SINGLE_PICK} when absent. */
+        public String type;
         public List<String> options;
-        public String correctOption;
+        public List<String> correctOptions;
     }
 
     private long seedQuestion(List<String> optionTexts) {
