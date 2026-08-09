@@ -23,12 +23,44 @@ export class QuizAttemptService {
         );
     }
 
-    submitAnswer(sessionId: string, attemptId: string, questionId: number, selectedOptionId: number): Observable<Answer> {
-        return this.http.post<Answer>(
+    submitAnswer(sessionId: string, attemptId: string, questionId: number, selectedOptionIds: number[]): Observable<Answer> {
+        return this.http.post<AnswerResponse>(
             `${apiBaseUrl}/session/${sessionId}/attempt/${attemptId}/answer`,
-            { questionId, selectedOptionId }
+            { questionId, selectedOptionIds, selectedOptionId: selectedOptionIds[0] /* TODO: Remove once API supports multi pick answers */ }
         ).pipe(
-            map(r => new Answer(r.id, r.attemptId, r.questionId, r.selectedOptionId, r.correctOptionId, r.submittedAt))
+            map(r => new Answer(
+                r.id,
+                r.attemptId,
+                r.questionId,
+                toOptionIds(r.selectedOptionIds, r.selectedOptionId),
+                toOptionIds(r.correctOptionIds, r.correctOptionId),
+                r.submittedAt))
         );
     }
+}
+
+/**
+ * Wire format of an answer.
+ *
+ * BRIDGE: the scalar `selectedOptionId` / `correctOptionId` fields are the single pick era
+ * API shape. They are sent and read alongside the id lists so that the client keeps working
+ * against an API that does not support multi pick answers yet. To be removed - here and in
+ * the request payload above - once the API delivers the id lists.
+ */
+interface AnswerResponse {
+    id: number;
+    attemptId: string;
+    questionId: number;
+    selectedOptionIds?: number[];
+    correctOptionIds?: number[];
+    selectedOptionId?: number;
+    correctOptionId?: number;
+    submittedAt: string;
+}
+
+function toOptionIds(optionIds: number[] | undefined, legacyOptionId: number | undefined): number[] {
+    if (optionIds) {
+        return optionIds;
+    }
+    return legacyOptionId === undefined ? [] : [legacyOptionId];
 }

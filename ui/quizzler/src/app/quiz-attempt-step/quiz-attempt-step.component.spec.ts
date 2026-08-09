@@ -10,6 +10,7 @@ import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { SinglePickQuestion } from '../entities/singlepickquestion';
 import { SingePickOption } from '../entities/singlepickoption';
 import { Answer } from '../entities/answer';
+import { SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 import { QuizAttempt } from '../entities/quizattempt';
 import { describe, it, expect, jest } from '@jest/globals';
 
@@ -87,7 +88,7 @@ describe('QuizAttemptStepComponent', () => {
     selectOption(SELECTED_OPTION_ID);
 
     expect(querySubmitOnNextButton().disabled).toBeFalsy();
-    expect(component.selectedOptionId()).toEqual(SELECTED_OPTION_ID);
+    expect(component.selectedAnswer()).toEqual(new SinglePickAnswer(SELECTED_OPTION_ID));
     expect(component.isSubmitEnabled()).toBe(true);
   });
 
@@ -106,12 +107,12 @@ describe('QuizAttemptStepComponent', () => {
     await settle();
 
     expect(mockQuizAttemptService.submitAnswer).toHaveBeenCalledWith(
-      SESSION_ID, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID);
+      SESSION_ID, ATTEMPT_ID, QUESTION_ID, [SELECTED_OPTION_ID]);
     
-    expect(queryChild().correctOption()).toEqual(SELECTED_OPTION_ID);
+    expect(queryChild().correctAnswer()).toEqual(new SinglePickAnswer(SELECTED_OPTION_ID));
     expect(querySubmitOnNextButton().textContent?.trim()).toEqual('✓ Next');
     expect(querySubmitOnNextButton().className).toContain('btn-success');
-    expect(component.selectedOptionId()).toEqual(SELECTED_OPTION_ID);
+    expect(component.selectedAnswer()).toEqual(new SinglePickAnswer(SELECTED_OPTION_ID));
     expect(component.isCorrect()).toBe(true);
     expect(component.isEvaluated()).toBe(true);
   });
@@ -126,11 +127,11 @@ describe('QuizAttemptStepComponent', () => {
     await settle();
 
     expect(mockQuizAttemptService.submitAnswer).toHaveBeenCalledWith(
-      SESSION_ID, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID);
-    expect(queryChild().correctOption()).toEqual(OTHER_OPTION_ID);
+      SESSION_ID, ATTEMPT_ID, QUESTION_ID, [SELECTED_OPTION_ID]);
+    expect(queryChild().correctAnswer()).toEqual(new SinglePickAnswer(OTHER_OPTION_ID));
     expect(querySubmitOnNextButton().textContent?.trim()).toEqual('✗ Next');
     expect(querySubmitOnNextButton().className).toContain('btn-danger');
-    expect(component.selectedOptionId()).toEqual(SELECTED_OPTION_ID);
+    expect(component.selectedAnswer()).toEqual(new SinglePickAnswer(SELECTED_OPTION_ID));
     expect(component.isCorrect()).toBe(false);
     expect(component.isEvaluated()).toBe(true);
   });
@@ -166,7 +167,7 @@ describe('QuizAttemptStepComponent', () => {
 
     expect(querySubmitOnNextButton().disabled).toBeTruthy();
     expect(querySubmitOnNextButton().textContent?.trim()).toEqual('Submit');
-    expect(component.selectedOptionId()).toEqual(0);
+    expect(component.selectedAnswer()).toEqual(noAnswer);
     expect(component.isCorrect()).toBeFalsy();
     expect(component.isEvaluated()).toBeFalsy();
   });
@@ -187,7 +188,7 @@ describe('QuizAttemptStepComponent', () => {
   });
 
   /**
-   * Picks an option in the rendered child. That is what feeds the shared `selectedOptionId`
+   * Picks an option in the rendered child. That is what feeds the shared `selectedAnswer`
    * signal and emits `isSubmitEnabled`, so the button only becomes clickable this way.
    */
   function selectOption(optionId: number): void {
@@ -217,7 +218,7 @@ describe('QuizAttemptStepComponent', () => {
 });
 
 function answerWithCorrectOption(correctOptionId: number): Answer {
-  return new Answer(1, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID, correctOptionId, NOW);
+  return new Answer(1, ATTEMPT_ID, QUESTION_ID, [SELECTED_OPTION_ID], [correctOptionId], NOW);
 }
 
 function questionServiceReturningOptions(): QuestionService {

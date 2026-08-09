@@ -3,9 +3,9 @@
     <div class="subtitle"> {{question.text}} </div>
     <div *ngFor='let option of question.options; let number = index;'  class="option-item" id="optcontainer-{{option.id}}"
         [ngClass]="{
-            'selected': option.id.toString() === this.singlePickForm.get('selectedOption')?.value,
-            'correct': isEvaluated() && option.id === correctOption(),
-            'false': isEvaluated() && option.id !== correctOption()
+            'selected': selectedAnswer()().contains(option.id),
+            'correct': isEvaluated() && correctAnswer()?.contains(option.id),
+            'false': isEvaluated() && !correctAnswer()?.contains(option.id)
         }">
         <input id="{{option.id}}" type="radio" class="option-checkbox"
             [value]="option.id"

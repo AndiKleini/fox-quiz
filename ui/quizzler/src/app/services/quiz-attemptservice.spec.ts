@@ -124,15 +124,41 @@ describe('QuizAttemptService', () => {
     expect(caught?.status).toBe(404);
   });
 
-  it('submitAnswer_when_response_is_json_payload_posts_submission_and_maps_to_answer_instance', () => {
-    const expected = new Answer(ANSWER_ID, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID, CORRECT_OPTION_ID, SUBMITTED_AT);
+  it('submitAnswer_when_response_holds_option_id_lists_posts_submission_and_maps_to_answer_instance', () => {
+    const selectedOptionIds = [SELECTED_OPTION_ID, CORRECT_OPTION_ID];
+    const correctOptionIds = [CORRECT_OPTION_ID];
+    const expected = new Answer(ANSWER_ID, ATTEMPT_ID, QUESTION_ID, selectedOptionIds, correctOptionIds, SUBMITTED_AT);
     let actual: Answer | undefined;
 
-    service.submitAnswer(SESSION_ID, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID).subscribe(a => actual = a);
+    service.submitAnswer(SESSION_ID, ATTEMPT_ID, QUESTION_ID, selectedOptionIds).subscribe(a => actual = a);
     const req = httpMock.expectOne(ANSWER_URL);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ questionId: QUESTION_ID, selectedOptionId: SELECTED_OPTION_ID });
+    expect(req.request.body).toEqual({
+      questionId: QUESTION_ID,
+      selectedOptionIds,
+      selectedOptionId: SELECTED_OPTION_ID
+    });
     req.flush({
+      id: ANSWER_ID,
+      attemptId: ATTEMPT_ID,
+      questionId: QUESTION_ID,
+      selectedOptionIds,
+      correctOptionIds,
+      submittedAt: SUBMITTED_AT
+    });
+
+    expect(actual).toBeInstanceOf(Answer);
+    expect(actual).toEqual(expected);
+  });
+
+  /** Covers the bridge that keeps the client working against the single pick era API. */
+  it('submitAnswer_when_response_holds_scalar_option_ids_maps_them_to_single_element_lists', () => {
+    const expected = new Answer(
+      ANSWER_ID, ATTEMPT_ID, QUESTION_ID, [SELECTED_OPTION_ID], [CORRECT_OPTION_ID], SUBMITTED_AT);
+    let actual: Answer | undefined;
+
+    service.submitAnswer(SESSION_ID, ATTEMPT_ID, QUESTION_ID, [SELECTED_OPTION_ID]).subscribe(a => actual = a);
+    httpMock.expectOne(ANSWER_URL).flush({
       id: ANSWER_ID,
       attemptId: ATTEMPT_ID,
       questionId: QUESTION_ID,
@@ -141,14 +167,13 @@ describe('QuizAttemptService', () => {
       submittedAt: SUBMITTED_AT
     });
 
-    expect(actual).toBeInstanceOf(Answer);
     expect(actual).toEqual(expected);
   });
 
   it('submitAnswer_when_server_responds_404_propagates_error', () => {
     let caught: { status: number } | undefined;
 
-    service.submitAnswer(SESSION_ID, ATTEMPT_ID, QUESTION_ID, SELECTED_OPTION_ID).subscribe({
+    service.submitAnswer(SESSION_ID, ATTEMPT_ID, QUESTION_ID, [SELECTED_OPTION_ID]).subscribe({
       next: () => fail('expected error'),
       error: err => caught = err
     });

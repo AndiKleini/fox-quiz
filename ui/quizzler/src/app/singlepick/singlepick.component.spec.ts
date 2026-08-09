@@ -3,6 +3,7 @@ import { SinglepickComponent } from './singlepick.component';
 import { QuestionService } from '../services/questionservice';
 import { SinglePickQuestion } from '../entities/singlepickquestion';
 import { SingePickOption } from '../entities/singlepickoption';
+import { QuestionAnswer, SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { signal, WritableSignal } from '@angular/core';
@@ -13,7 +14,7 @@ const availableOptions = [1, 2, 3, 4];
 describe('SinglepickComponent', () => {
   let fixture: ComponentFixture<SinglepickComponent>;
   let component: SinglepickComponent;
-  let selectedOptionId: WritableSignal<number>;
+  let selectedAnswer: WritableSignal<QuestionAnswer>;
   let isCorrect: WritableSignal<boolean>;
 
   async function setup(): Promise<void> {
@@ -23,11 +24,11 @@ describe('SinglepickComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(SinglepickComponent);
     component = fixture.componentInstance;
-    selectedOptionId = signal(0);
+    selectedAnswer = signal(noAnswer);
     isCorrect = signal(false);
     fixture.componentRef.setInput('questionId', QUESTION_ID);
     fixture.componentRef.setInput('isCorrect', isCorrect);
-    fixture.componentRef.setInput('selectedOptionId', selectedOptionId);
+    fixture.componentRef.setInput('selectedAnswer', selectedAnswer);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -45,6 +46,7 @@ describe('SinglepickComponent', () => {
     await setup();
 
     expect(component.singlePickForm.get('selectedOption')?.value).toEqual('');
+    expect(selectedAnswer()).toEqual(noAnswer);
   });
 
   it.each(availableOptions)('selectOption_when_clicked_then_form_value_matches', async (optionId) => {
@@ -53,23 +55,23 @@ describe('SinglepickComponent', () => {
     selectOptionById(optionId.toString());
 
     expect(component.singlePickForm.get('selectedOption')?.value).toEqual(optionId);
-    expect(component.selectedOptionId()()).toEqual(optionId);
+    expect(selectedAnswer()).toEqual(new SinglePickAnswer(optionId));
   });
 
   it.each(availableOptions)(
-    'selectOption_when_clicked_then_emits_submit_enabled', 
+    'selectOption_when_clicked_then_emits_submit_enabled',
     (optionId, done) => {
       setup().then(() => {
       const emitted: boolean[] = [];
       component.isSubmitEnabled.subscribe(
         value => {
           expect(emitted.push(value)).toBeTruthy();
-          done();    
+          done();
         });
       }).then(() => {
         selectOptionById(optionId.toString());
         expect(component.singlePickForm.get('selectedOption')?.value).toEqual(optionId);
-        expect(component.selectedOptionId()()).toEqual(optionId);
+        expect(selectedAnswer()).toEqual(new SinglePickAnswer(optionId));
       });
   });
 
@@ -77,12 +79,12 @@ describe('SinglepickComponent', () => {
     await setup();
     selectOptionById(correctOptionId.toString());
 
-    fixture.componentRef.setInput('correctOption', correctOptionId);
+    fixture.componentRef.setInput('correctAnswer', new SinglePickAnswer(correctOptionId));
 
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    
+
     const correctElement = fixture.debugElement.query(By.css(`#optcontainer-${correctOptionId}`));
     expect(correctElement.classes['correct']).toBeTruthy();
     expect(correctElement.classes['false']).toBeFalsy();
@@ -92,7 +94,7 @@ describe('SinglepickComponent', () => {
       expect(falseElement.classes['correct']).toBeFalsy();
     });
 
-    expect(component.isCorrect()()).toEqual(true);
+    expect(isCorrect()).toEqual(true);
   });
 
    it.each(availableOptions)('render_when_correct_option_provided_with_wrong_choice_then_displays_correct_and_false_options', async (wrongOptionId) => {
@@ -100,12 +102,12 @@ describe('SinglepickComponent', () => {
     selectOptionById(wrongOptionId.toString());
 
     const correctOptionId = wrongOptionId < 4 ? wrongOptionId + 1 : 1;
-    fixture.componentRef.setInput('correctOption', correctOptionId);
+    fixture.componentRef.setInput('correctAnswer', new SinglePickAnswer(correctOptionId));
 
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    
+
     const correctElement = fixture.debugElement.query(By.css(`#optcontainer-${correctOptionId}`));
     expect(correctElement.classes['correct']).toBeTruthy();
     expect(correctElement.classes['false']).toBeFalsy();
@@ -115,14 +117,14 @@ describe('SinglepickComponent', () => {
       expect(falseElement.classes['correct']).toBeFalsy();
     });
 
-    expect(component.isCorrect()()).toEqual(false);
+    expect(isCorrect()).toEqual(false);
   });
 
   it('render_when_evaluated_then_options_are_locked_for_further_selection', async () => {
     const anyOptionId = 2;
     await setup();
 
-    fixture.componentRef.setInput('correctOption', anyOptionId);
+    fixture.componentRef.setInput('correctAnswer', new SinglePickAnswer(anyOptionId));
 
     fixture.detectChanges();
     await fixture.whenStable();

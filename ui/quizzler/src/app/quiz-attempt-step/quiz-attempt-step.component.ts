@@ -4,8 +4,8 @@ import { catchError, of } from 'rxjs';
 import { SinglepickComponent } from '../singlepick/singlepick.component';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { NgIf } from '@angular/common';
-
-const noEvaluation = -1;
+import { Answer } from '../entities/answer';
+import { QuestionAnswer, SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 
 @Component({
   selector: 'quizzler-quiz-attempt-step',
@@ -23,19 +23,19 @@ export class QuizAttemptStepComponent implements OnInit {
   public attemptId = this.route.snapshot.paramMap.get('attemptId') ?? '';
   public questionId = signal(Number(this.route.snapshot.paramMap.get('questionId')));
 
-  public selectedOptionId = signal(0);
-  public correctOption = signal(noEvaluation);
+  public selectedAnswer = signal<QuestionAnswer>(noAnswer);
+  public correctAnswer = signal<QuestionAnswer | undefined>(undefined);
   public isCorrect = signal(false);
-  public isEvaluated = computed(() => this.correctOption() !== noEvaluation);
+  public isEvaluated = computed(() => this.correctAnswer() !== undefined);
   public isSubmitEnabled = signal(false);
 
   get buttonClass(): string {
     if(!this.isEvaluated()) {
     return 'btn btn-primary btn-block';
     }
-  
-    return this.isCorrect() ? 
-    'btn btn-secondary btn-block btn-success' : 
+
+    return this.isCorrect() ?
+    'btn btn-secondary btn-block btn-success' :
     'btn btn-primary btn-block btn-danger';
   }
 
@@ -68,8 +68,8 @@ export class QuizAttemptStepComponent implements OnInit {
   }
 
   public submit(): void {
-    const selectedOptionId = this.selectedOptionId();
-    this.quizAttemptService.submitAnswer(this.sessionId, this.attemptId, this.questionId(), selectedOptionId)
+    const selectedOptionIds = this.selectedAnswer().toOptionIds();
+    this.quizAttemptService.submitAnswer(this.sessionId, this.attemptId, this.questionId(), selectedOptionIds)
       .pipe(catchError(err => {
         console.error(err?.message ?? err);
         this.router.navigate(['/error']);
@@ -77,7 +77,7 @@ export class QuizAttemptStepComponent implements OnInit {
       }))
       .subscribe(answer => {
         if (answer) {
-          this.correctOption.set(answer.correctOptionId);
+          this.correctAnswer.set(this.toCorrectAnswer(answer));
         }
       });
   }
@@ -89,11 +89,21 @@ export class QuizAttemptStepComponent implements OnInit {
       return;
     }
     this.questionId.set(nextQuestionId);
-    this.correctOption.set(noEvaluation);
+    this.correctAnswer.set(undefined);
     this.isSubmitEnabled.set(false);
     this.isCorrect.set(false);
-    this.selectedOptionId.set(0);
+    this.selectedAnswer.set(noAnswer);
     this.navigateToNextQuestion(nextQuestionId);
+  }
+
+  /**
+   * The step renders single pick questions only, so the correct option ids delivered by the
+   * evaluation always describe a single pick answer.
+   * This is a kind of a bridge that will be removed once the step is made question type agnostic.
+   */
+  private toCorrectAnswer(answer: Answer): QuestionAnswer {
+    const [correctOptionId] = answer.correctOptionIds;
+    return correctOptionId === undefined ? noAnswer : new SinglePickAnswer(correctOptionId);
   }
 
   private nextQuestionId(): number | undefined {

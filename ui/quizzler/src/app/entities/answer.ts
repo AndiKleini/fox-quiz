@@ -3,8 +3,8 @@ export class Answer {
         public id: number,
         public attemptId: string,
         public questionId: number,
-        public selectedOptionId: number,
-        public correctOptionId: number,
+        public selectedOptionIds: number[],
+        public correctOptionIds: number[],
         public submittedAt: string
     ) { };
 }
