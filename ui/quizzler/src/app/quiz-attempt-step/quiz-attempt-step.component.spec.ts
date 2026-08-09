@@ -8,7 +8,7 @@ import { SinglepickComponent } from '../singlepick/singlepick.component';
 import { QuestionService } from '../services/questionservice';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { SinglePickQuestion } from '../entities/singlepickquestion';
-import { SingePickOption } from '../entities/singlepickoption';
+import { QuestionOption } from '../entities/questionoption';
 import { Answer } from '../entities/answer';
 import { SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 import { QuizAttempt } from '../entities/quizattempt';
@@ -230,10 +230,10 @@ function questionServiceReturningOptions(): QuestionService {
       'Question ES 1',
       'This is the text of a single pick question !',
       [
-        new SingePickOption(1, 'Option 1'),
-        new SingePickOption(2, 'Option 2'),
-        new SingePickOption(3, 'Option 3'),
-        new SingePickOption(4, 'Option 4')
+        new QuestionOption(1, 'Option 1'),
+        new QuestionOption(2, 'Option 2'),
+        new QuestionOption(3, 'Option 3'),
+        new QuestionOption(4, 'Option 4')
       ])))
   } as unknown as QuestionService;
 }

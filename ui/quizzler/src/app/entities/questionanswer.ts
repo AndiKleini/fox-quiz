@@ -32,6 +32,38 @@ export class SinglePickAnswer extends QuestionAnswer {
     }
 }
 
+export class MultiPickAnswer extends QuestionAnswer {
+
+    private readonly optionIds: ReadonlySet<number>;
+
+    constructor(optionIds: Iterable<number>) {
+        super();
+        this.optionIds = new Set(optionIds);
+    }
+
+    equals(other: QuestionAnswer): boolean {
+        return other instanceof MultiPickAnswer
+            && other.optionIds.size === this.optionIds.size
+            && [...this.optionIds].every(optionId => other.optionIds.has(optionId));
+    }
+
+    contains(optionId: number): boolean {
+        return this.optionIds.has(optionId);
+    }
+
+    toOptionIds(): number[] {
+        return [...this.optionIds];
+    }
+
+    toggle(optionId: number): MultiPickAnswer {
+        const toggled = new Set(this.optionIds);
+        if (!toggled.delete(optionId)) {
+            toggled.add(optionId);
+        }
+        return new MultiPickAnswer(toggled);
+    }
+}
+
 export class NoAnswer extends QuestionAnswer {
 
     equals(other: QuestionAnswer): boolean {
@@ -57,6 +89,6 @@ export function answerOf(type: QuestionType, optionIds: number[]): QuestionAnswe
         case 'SINGLE_PICK':
             return new SinglePickAnswer(optionIds[0]);
         case 'MULTI_PICK':
-            throw new Error('Multi pick answers are not supported yet');
+            return new MultiPickAnswer(optionIds);
     }
 }

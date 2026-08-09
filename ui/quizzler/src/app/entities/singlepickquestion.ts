@@ -1,10 +1,8 @@
-import { SingePickOption } from './singlepickoption';
+import { Question } from './question';
+import { QuestionOption } from './questionoption';
 
-export class SinglePickQuestion {
-    constructor(
-        public id: number,
-        public title: string,
-        public text: string,
-        public options: SingePickOption[]
-    ) { };
+export class SinglePickQuestion extends Question {
+    constructor(id: number, title: string, text: string, options: QuestionOption[]) {
+        super(id, 'SINGLE_PICK', title, text, options);
+    }
 }

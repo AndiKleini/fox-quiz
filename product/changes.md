@@ -13,3 +13,6 @@ Documents the necessary refactoring steps and changes.
 2. Assume that the API returns additionally to the questionId also the type of questions so that the attempt component knows which control (e.g.: SinglePick / Multipick) should be rendered. Remove the bridges for the SinglePick from the component.
 3. Extend the API so that questiontype is supported in the response of quiz-attenmpt get request.
 4. Integrate support of question types in API: Return question types at get attempt (compare question-description type in ng) and question endpoints. Apply SINGLE_TABLE approach as storage schema.
+5. Integrate MultiPick Questions in frontend
+6. Refactor API to that single pick correct_option_id supports multiple options as well.
+7. Integrate MultiPock Questions in API
