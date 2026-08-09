@@ -3,6 +3,7 @@ import { HttpClient } from "@angular/common/http";
 import { map, Observable } from "rxjs";
 import { QuizAttempt } from "../entities/quizattempt";
 import { QuestionDescriptor } from "../entities/questiondescriptor";
+import { QuestionType } from "../entities/questiontype";
 import { Answer } from "../entities/answer";
 import { environment } from "../../environments/environment";
 
@@ -14,13 +15,13 @@ export class QuizAttemptService {
 
     createAttempt(sessionId: string): Observable<QuizAttempt> {
         return this.http.post<AttemptResponse>(`${apiBaseUrl}/session/${sessionId}/attempt`, null).pipe(
-            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, toQuestionDescriptors(r.questionIds)))
+            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, toQuestionDescriptors(r.questions)))
         );
     }
 
     getAttempt(sessionId: string, attemptId: string): Observable<QuizAttempt> {
         return this.http.get<AttemptResponse>(`${apiBaseUrl}/session/${sessionId}/attempt/${attemptId}`).pipe(
-            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, toQuestionDescriptors(r.questionIds)))
+            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, toQuestionDescriptors(r.questions)))
         );
     }
 
@@ -44,16 +45,16 @@ interface AttemptResponse {
     attemptId: string;
     sessionId: string;
     completed: boolean;
-    questionIds?: number[];
+    questions?: QuestionDescriptorResponse[];
 }
 
-/**
- * BRIDGE: the API delivers question ids only, without their type. Every question of an attempt
- * is therefore assumed to be a single pick question. To be removed once the API delivers the
- * question type along with the id.
- */
-function toQuestionDescriptors(questionIds: number[] | undefined): QuestionDescriptor[] {
-    return (questionIds ?? []).map(id => new QuestionDescriptor(id, 'SINGLE_PICK'));
+interface QuestionDescriptorResponse {
+    id: number;
+    type: QuestionType;
+}
+
+function toQuestionDescriptors(questions: QuestionDescriptorResponse[] | undefined): QuestionDescriptor[] {
+    return (questions ?? []).map(question => new QuestionDescriptor(question.id, question.type));
 }
 
 /**

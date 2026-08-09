@@ -14,8 +14,12 @@ import com.quizzler.api.domain.Answer;
 import com.quizzler.api.domain.QuizAttempt;
 import com.quizzler.api.domain.QuizSession;
 import com.quizzler.api.domain.QuizSpecification;
+import com.quizzler.api.domain.QuestionType;
+import com.quizzler.api.domain.SinglePickQuestion;
+import com.quizzler.api.dto.QuestionDescriptorDto;
 import com.quizzler.api.dto.QuizAttemptDto;
 import com.quizzler.api.repository.AnswerRepository;
+import com.quizzler.api.repository.QuestionRepository;
 import com.quizzler.api.repository.QuizAttemptRepository;
 import com.quizzler.api.repository.QuizSessionRepository;
 
@@ -26,6 +30,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,6 +51,9 @@ class QuizAttemptServiceTests {
     @Mock
     private AnswerRepository answerRepository;
 
+    @Mock
+    private QuestionRepository questionRepository;
+
     @InjectMocks
     private QuizAttemptService quizAttemptService;
 
@@ -55,11 +63,13 @@ class QuizAttemptServiceTests {
         QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
         when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.of(session));
         when(quizAttemptRepository.save(any(QuizAttempt.class))).thenAnswer(call -> call.getArgument(0));
+        when(questionRepository.findAllById(List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID)))
+                .thenReturn(List.of(singlePickQuestion(FIRST_QUESTION_ID), singlePickQuestion(SECOND_QUESTION_ID)));
 
         QuizAttemptDto dto = quizAttemptService.createAttempt(SESSION_PUBLIC_ID);
 
         QuizAttemptDto expected = new QuizAttemptDto(null, SESSION_PUBLIC_ID, false,
-                List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID));
+                List.of(descriptor(FIRST_QUESTION_ID), descriptor(SECOND_QUESTION_ID)));
         assertThat(dto)
                 .usingRecursiveComparison()
                 .ignoringFields("attemptId")
@@ -100,13 +110,20 @@ class QuizAttemptServiceTests {
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt))
                 .thenReturn(List.of(new Answer(attempt, FIRST_QUESTION_ID, 1L, Instant.now())));
+        // deliberately not in specification order - the service has to reindex the query result
+        when(questionRepository.findAllById(unorderedQuestionList)).thenReturn(List.of(
+                singlePickQuestion(SECOND_QUESTION_ID),
+                singlePickQuestion(FIRST_QUESTION_ID),
+                singlePickQuestion(THIRD_QUESTION_ID)));
 
         QuizAttemptDto dto = quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID);
 
         assertThat(dto)
                 .usingRecursiveComparison()
                 .isEqualTo(new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, false,
-                        unorderedQuestionList));
+                        List.of(descriptor(FIRST_QUESTION_ID),
+                                descriptor(THIRD_QUESTION_ID),
+                                descriptor(SECOND_QUESTION_ID))));
     }
 
     @Test
@@ -136,14 +153,26 @@ class QuizAttemptServiceTests {
         QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         QuizAttemptDto expected = new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, true,
-                List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID));
+                List.of(descriptor(FIRST_QUESTION_ID), descriptor(SECOND_QUESTION_ID)));
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt)).thenReturn(List.of(
                 new Answer(attempt, FIRST_QUESTION_ID, 1L, Instant.now()),
                 new Answer(attempt, SECOND_QUESTION_ID, 1L, Instant.now())));
+        when(questionRepository.findAllById(List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID)))
+                .thenReturn(List.of(singlePickQuestion(FIRST_QUESTION_ID), singlePickQuestion(SECOND_QUESTION_ID)));
 
         QuizAttemptDto dto = quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID);
 
         assertThat(dto).usingRecursiveComparison().isEqualTo(expected);
+    }
+
+    private static SinglePickQuestion singlePickQuestion(long id) {
+        SinglePickQuestion question = new SinglePickQuestion("Question " + id, "Text of question " + id);
+        ReflectionTestUtils.setField(question, "id", id);
+        return question;
+    }
+
+    private static QuestionDescriptorDto descriptor(long id) {
+        return new QuestionDescriptorDto(id, QuestionType.SINGLE_PICK);
     }
 }

@@ -12,6 +12,7 @@ const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const QUESTION_ID = 42;
 const QUESTION_IDS = [42, 44, 43];
 const QUESTION_DESCRIPTORS = QUESTION_IDS.map(id => new QuestionDescriptor(id, 'SINGLE_PICK'));
+const QUESTION_PAYLOAD = QUESTION_IDS.map(id => ({ id, type: 'SINGLE_PICK' }));
 const SELECTED_OPTION_ID = 3;
 const ANSWER_ID = 7;
 const CORRECT_OPTION_ID = 2;
@@ -50,7 +51,7 @@ describe('QuizAttemptService', () => {
       attemptId: ATTEMPT_ID,
       sessionId: SESSION_ID,
       completed: false,
-      questionIds: QUESTION_IDS
+      questions: QUESTION_PAYLOAD
     });
 
     expect(actual).toBeInstanceOf(QuizAttempt);
@@ -81,7 +82,7 @@ describe('QuizAttemptService', () => {
       attemptId: ATTEMPT_ID,
       sessionId: SESSION_ID,
       completed: false,
-      questionIds: QUESTION_IDS
+      questions: QUESTION_PAYLOAD
     });
 
     expect(actual).toBeInstanceOf(QuizAttempt);
@@ -97,13 +98,13 @@ describe('QuizAttemptService', () => {
         attemptId: ATTEMPT_ID,
         sessionId: SESSION_ID,
         completed: true,
-        questionIds: QUESTION_IDS
+        questions: QUESTION_PAYLOAD
       });
 
     expect(actual?.completed).toBe(true);
   });
 
-  it('getAttempt_when_response_omits_question_ids_maps_to_empty_question_list', () => {
+  it('getAttempt_when_response_omits_questions_maps_to_empty_question_list', () => {
     let actual: QuizAttempt | undefined;
 
     service.getAttempt(SESSION_ID, ATTEMPT_ID).subscribe(a => actual = a);

@@ -1,6 +1,7 @@
 package com.quizzler.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -13,6 +14,8 @@ import com.quizzler.api.domain.QuizSpecification;
 import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.dto.AnswerDto;
 import com.quizzler.api.dto.AnswerSubmissionDto;
+import com.quizzler.api.domain.QuestionType;
+import com.quizzler.api.dto.QuestionDescriptorDto;
 import com.quizzler.api.dto.QuizAttemptDto;
 import com.quizzler.api.repository.AnswerRepository;
 import com.quizzler.api.repository.QuizAttemptRepository;
@@ -84,7 +87,9 @@ public class QuizAttemptControllerTests {
                 .value(dto -> {
                     assertThat(dto.getAttemptId()).isNotBlank();
                     assertThat(dto.getSessionId()).isEqualTo(SESSION_PUBLIC_ID);
-                    assertThat(dto.getQuestionIds()).containsExactly(seededQuestionId);
+                    assertThat(dto.getQuestions())
+                            .extracting(QuestionDescriptorDto::getId, QuestionDescriptorDto::getType)
+                            .containsExactly(tuple(seededQuestionId, QuestionType.SINGLE_PICK));
                     assertThat(dto.isCompleted()).isFalse();
                 });
     }
@@ -114,7 +119,11 @@ public class QuizAttemptControllerTests {
                 .value(dto -> {
                     assertThat(dto.getAttemptId()).isEqualTo(ATTEMPT_PUBLIC_ID);
                     assertThat(dto.getSessionId()).isEqualTo(SESSION_PUBLIC_ID);
-                    assertThat(dto.getQuestionIds()).containsExactly(seededQuestionId, secondQuestionId);
+                    assertThat(dto.getQuestions())
+                            .extracting(QuestionDescriptorDto::getId, QuestionDescriptorDto::getType)
+                            .containsExactly(
+                                    tuple(seededQuestionId, QuestionType.SINGLE_PICK),
+                                    tuple(secondQuestionId, QuestionType.SINGLE_PICK));
                     assertThat(dto.isCompleted()).isFalse();
                 });
     }

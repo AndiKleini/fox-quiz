@@ -1,15 +1,20 @@
 package com.quizzler.api.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.quizzler.api.domain.Answer;
+import com.quizzler.api.domain.Question;
 import com.quizzler.api.domain.QuizAttempt;
 import com.quizzler.api.domain.QuizSession;
+import com.quizzler.api.dto.QuestionDescriptorDto;
 import com.quizzler.api.dto.QuizAttemptDto;
 import com.quizzler.api.repository.AnswerRepository;
+import com.quizzler.api.repository.QuestionRepository;
 import com.quizzler.api.repository.QuizAttemptRepository;
 import com.quizzler.api.repository.QuizSessionRepository;
 import org.springframework.http.HttpStatus;
@@ -23,13 +28,16 @@ public class QuizAttemptService {
     private final QuizSessionRepository quizSessionRepository;
     private final QuizAttemptRepository quizAttemptRepository;
     private final AnswerRepository answerRepository;
+    private final QuestionRepository questionRepository;
 
     public QuizAttemptService(QuizSessionRepository quizSessionRepository,
                               QuizAttemptRepository quizAttemptRepository,
-                              AnswerRepository answerRepository) {
+                              AnswerRepository answerRepository,
+                              QuestionRepository questionRepository) {
         this.quizSessionRepository = quizSessionRepository;
         this.quizAttemptRepository = quizAttemptRepository;
         this.answerRepository = answerRepository;
+        this.questionRepository = questionRepository;
     }
 
     @Transactional
@@ -68,7 +76,7 @@ public class QuizAttemptService {
                 attempt.getPublicId(),
                 sessionPublicId,
                 answeredQuestionIds.containsAll(questionIds),
-                questionIds);
+                toQuestionDescriptors(questionIds));
     }
 
     private QuizAttemptDto toDto(QuizAttempt attempt) {
@@ -76,6 +84,20 @@ public class QuizAttemptService {
                 attempt.getPublicId(),
                 attempt.getSession().getPublicId(),
                 false,
-                attempt.getSession().getSpecification().getQuestionIds());
+                toQuestionDescriptors(attempt.getSession().getSpecification().getQuestionIds()));
+    }
+
+    /**
+     * Resolves the questions of a specification to their descriptors, keeping the order defined
+     * by the specification. Ids without a question are left out.
+     */
+    private List<QuestionDescriptorDto> toQuestionDescriptors(List<Long> questionIds) {
+        Map<Long, Question> questionsById = questionRepository.findAllById(questionIds).stream()
+                .collect(Collectors.toMap(Question::getId, question -> question));
+        return questionIds.stream()
+                .map(questionsById::get)
+                .filter(Objects::nonNull)
+                .map(question -> new QuestionDescriptorDto(question.getId(), question.getType()))
+                .collect(Collectors.toList());
     }
 }

@@ -11,10 +11,8 @@ import javax.persistence.FetchType;
 import javax.persistence.JoinColumn;
 import javax.persistence.OneToMany;
 import javax.persistence.OrderBy;
-import javax.persistence.Table;
 
 @Entity
-@Table(name = "single_pick_question")
 @DiscriminatorValue("SINGLE_PICK")
 public class SinglePickQuestion extends Question {
 
@@ -32,6 +30,11 @@ public class SinglePickQuestion extends Question {
 
     public SinglePickQuestion(String title, String text) {
         super(title, text);
+    }
+
+    @Override
+    public QuestionType getType() {
+        return QuestionType.SINGLE_PICK;
     }
 
     public List<SinglePickOption> getOptions() {

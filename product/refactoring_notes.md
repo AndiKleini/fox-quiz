@@ -1,0 +1,5 @@
+# Comprises notes/idaed for refactoring
+
+* Make attemptry independent from question type. The type could be revealed on the get question first which could be called by another context then the attempt context. This required ng refactoring an server refactoring as well.
+
+* Verify whether the table quiz_specification is necessary. Contains only an id.

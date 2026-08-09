@@ -7,16 +7,16 @@ public class QuizAttemptDto {
     private final String attemptId;
     private final String sessionId;
     private final boolean completed;
-    private final List<Long> questionIds;
+    private final List<QuestionDescriptorDto> questions;
 
     public QuizAttemptDto(String attemptId,
                           String sessionId,
                           boolean completed,
-                          List<Long> questionIds) {
+                          List<QuestionDescriptorDto> questions) {
         this.attemptId = attemptId;
         this.sessionId = sessionId;
         this.completed = completed;
-        this.questionIds = questionIds == null ? List.of() : List.copyOf(questionIds);
+        this.questions = questions == null ? List.of() : List.copyOf(questions);
     }
 
     public String getAttemptId() {
@@ -31,7 +31,7 @@ public class QuizAttemptDto {
         return completed;
     }
 
-    public List<Long> getQuestionIds() {
-        return questionIds;
+    public List<QuestionDescriptorDto> getQuestions() {
+        return questions;
     }
 }

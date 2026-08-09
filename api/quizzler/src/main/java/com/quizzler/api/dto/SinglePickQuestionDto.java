@@ -2,15 +2,19 @@ package com.quizzler.api.dto;
 
 import java.util.List;
 
+import com.quizzler.api.domain.QuestionType;
+
 public class SinglePickQuestionDto {
 
     private final Long id;
-    private final String type = "SINGLE_PICK";
     private final String title;
     private final String text;
     private final List<SinglePickOptionDto> options;
 
-    public SinglePickQuestionDto(Long id, String title, String text, List<SinglePickOptionDto> options) {
+    public SinglePickQuestionDto(Long id,
+                                 String title,
+                                 String text,
+                                 List<SinglePickOptionDto> options) {
         this.id = id;
         this.title = title;
         this.text = text;
@@ -21,8 +25,8 @@ public class SinglePickQuestionDto {
         return id;
     }
 
-    public String getType() {
-        return type;
+    public QuestionType getType() {
+        return QuestionType.SINGLE_PICK;
     }
 
     public String getTitle() {

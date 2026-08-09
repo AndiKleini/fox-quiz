@@ -12,7 +12,7 @@ import javax.persistence.Table;
 
 @Entity
 @Table(name = "question")
-@Inheritance(strategy = InheritanceType.JOINED)
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "type")
 public abstract class Question {
 
@@ -33,6 +33,8 @@ public abstract class Question {
         this.title = title;
         this.text = text;
     }
+
+    public abstract QuestionType getType();
 
     public Long getId() {
         return id;

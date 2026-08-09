@@ -10,6 +10,7 @@ import java.util.List;
 import com.quizzler.api.domain.SinglePickOption;
 import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.dto.SinglePickOptionDto;
+import com.quizzler.api.domain.QuestionType;
 import com.quizzler.api.dto.SinglePickQuestionDto;
 import com.quizzler.api.repository.QuestionRepository;
 
