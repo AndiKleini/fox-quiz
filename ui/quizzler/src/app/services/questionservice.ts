@@ -2,6 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { SinglePickQuestion } from "../entities/singlepickquestion";
+import { MultiPickQuestion } from "../entities/multipickquestion";
 import { SinglePickResult } from "../entities/singlepickresult";
 import { environment } from "../../environments/environment";
 
@@ -13,6 +14,10 @@ export class QuestionService {
 
     getSinglePickQuestionById(id: number): Observable<SinglePickQuestion> {
       return this.http.get<SinglePickQuestion>(`${apiBaseUrl}/question/${id}`);
+    }
+
+    getMultiPickQuestionById(id: number): Observable<MultiPickQuestion> {
+      return this.http.get<MultiPickQuestion>(`${apiBaseUrl}/question/${id}`);
     }
     // method is currently stubbed out only
     // eslint-disable-next-line

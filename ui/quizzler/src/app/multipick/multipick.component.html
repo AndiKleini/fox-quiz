@@ -1,0 +1,28 @@
+@if (multiPickQuestion(); as question) {
+    <div class="card">
+        <div class="title">{{question.title}}</div>
+        <div class="subtitle"> {{question.text}} </div>
+        <div class="selection-hint">
+            Select {{ question.correctOptionCount }} of {{ question.options.length }} options
+            <span class="selection-count">({{ selectedOptionCount() }} selected)</span>
+        </div>
+        @for (option of question.options; track option.id; let number = $index) {
+            <div class="option-item" id="optcontainer-{{option.id}}"
+                [ngClass]="{
+                    'selected': isSelected(option.id),
+                    'correct': isEvaluated() && correctAnswer()?.contains(option.id),
+                    'false': isEvaluated() && !correctAnswer()?.contains(option.id),
+                    'locked': isLocked(option.id)
+                }">
+                <input id="{{option.id}}" type="checkbox" class="option-checkbox"
+                    [checked]="isSelected(option.id)"
+                    [disabled]="isLocked(option.id)"
+                    (change)="toggleOption(option.id)">
+                <div class="option-text">
+                    <label for="{{option.id}}"><span class="option-label">({{ number + 1 }})</span> {{option.text}}
+                    </label>
+                </div>
+            </div>
+        }
+    </div>
+}

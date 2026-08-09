@@ -5,10 +5,12 @@ import { By } from '@angular/platform-browser';
 
 import { QuizAttemptStepComponent } from './quiz-attempt-step.component';
 import { SinglepickComponent } from '../singlepick/singlepick.component';
+import { MultipickComponent } from '../multipick/multipick.component';
 import { QuestionService } from '../services/questionservice';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { SinglePickQuestion } from '../entities/singlepickquestion';
 import { QuestionOption } from '../entities/questionoption';
+import { MultiPickQuestion } from '../entities/multipickquestion';
 import { Answer } from '../entities/answer';
 import { SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 import { QuizAttempt } from '../entities/quizattempt';
@@ -82,6 +84,16 @@ describe('QuizAttemptStepComponent', () => {
     expect(querySubmitOnNextButton().textContent?.trim()).toEqual('Submit');
     expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledTimes(1);
     expect(mockQuizAttemptService.getAttempt).toHaveBeenCalledWith(SESSION_ID, ATTEMPT_ID);
+  });
+
+  it('render_when_question_is_a_multi_pick_question_then_the_multi_pick_component_is_rendered', async () => {
+    await setup(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, false,
+      [new QuestionDescriptor(QUESTION_ID, 'MULTI_PICK')])));
+
+    expect(fixture.debugElement.query(By.directive(SinglepickComponent))).toBeNull();
+    const multipick = fixture.debugElement.query(By.directive(MultipickComponent));
+    expect(multipick).toBeTruthy();
+    expect((multipick.componentInstance as MultipickComponent).questionId()).toEqual(QUESTION_ID);
   });
 
   it('selectOption_when_option_selected_then_component_state_ready_for_submission', async () => {
@@ -225,6 +237,17 @@ function answerWithCorrectOption(correctOptionId: number): Answer {
 
 function questionServiceReturningOptions(): QuestionService {
   return {
+    getMultiPickQuestionById: jest.fn().mockReturnValue(of(new MultiPickQuestion(
+      QUESTION_ID,
+      'Question ES 2',
+      'This is the text of a multi pick question !',
+      2,
+      [
+        new QuestionOption(1, 'Option 1'),
+        new QuestionOption(2, 'Option 2'),
+        new QuestionOption(3, 'Option 3'),
+        new QuestionOption(4, 'Option 4')
+      ]))),
     getSinglePickQuestionById: jest.fn().mockReturnValue(of(new SinglePickQuestion(
       QUESTION_ID,
       'Question ES 1',
