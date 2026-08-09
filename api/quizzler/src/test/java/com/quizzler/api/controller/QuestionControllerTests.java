@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
-import com.quizzler.api.domain.SinglePickOption;
+import com.quizzler.api.domain.OptionState;
+import com.quizzler.api.domain.QuestionOption;
+import com.quizzler.api.domain.MultiPickQuestion;
 import com.quizzler.api.domain.SinglePickQuestion;
-import com.quizzler.api.dto.SinglePickOptionDto;
+import com.quizzler.api.dto.QuestionOptionDto;
 import com.quizzler.api.domain.QuestionType;
+import com.quizzler.api.dto.MultiPickQuestionDto;
 import com.quizzler.api.dto.SinglePickQuestionDto;
 import com.quizzler.api.repository.QuestionRepository;
 
@@ -41,8 +44,8 @@ public class QuestionControllerTests {
         }
 
         SinglePickQuestion question = new SinglePickQuestion(QUESTION_TITLE, QUESTION_TEXT);
-        question.addOption(new SinglePickOption(OPTION_TEXT_1));
-        question.addOption(new SinglePickOption(OPTION_TEXT_2));
+        question.addOption(new QuestionOption(OPTION_TEXT_1, OptionState.INCORRECT));
+        question.addOption(new QuestionOption(OPTION_TEXT_2, OptionState.CORRECT));
         SinglePickQuestion saved = questionRepository.save(question);
 
         seededQuestionId = saved.getId();
@@ -54,17 +57,57 @@ public class QuestionControllerTests {
     public void getSinglePickQuestion_when_exists_returns_expected_dto(@Autowired WebTestClient webTestClient) {
         SinglePickQuestionDto expected = new SinglePickQuestionDto(
                 seededQuestionId,
+                QuestionType.SINGLE_PICK,
                 QUESTION_TITLE,
                 QUESTION_TEXT,
                 List.of(
-                        new SinglePickOptionDto(firstOptionId, OPTION_TEXT_1),
-                        new SinglePickOptionDto(secondOptionId, OPTION_TEXT_2)
+                        new QuestionOptionDto(firstOptionId, OPTION_TEXT_1),
+                        new QuestionOptionDto(secondOptionId, OPTION_TEXT_2)
                 ));
 
         webTestClient.get().uri("/question/{id}", seededQuestionId).exchange()
                 .expectStatus().isOk()
                 .expectBody(SinglePickQuestionDto.class)
                 .value(dto -> assertThat(dto).usingRecursiveComparison().isEqualTo(expected));
+    }
+
+    @Test
+    public void getMultiPickQuestion_when_exists_returns_dto_with_correct_option_count(
+            @Autowired WebTestClient webTestClient) {
+        MultiPickQuestion question = new MultiPickQuestion(QUESTION_TITLE, QUESTION_TEXT);
+        question.addOption(new QuestionOption(OPTION_TEXT_1, OptionState.CORRECT));
+        question.addOption(new QuestionOption(OPTION_TEXT_2, OptionState.INCORRECT));
+        final String anotherOptionText = "A further correct option.";
+        question.addOption(new QuestionOption(anotherOptionText, OptionState.CORRECT));
+        Long multiPickQuestionId = questionRepository.save(question).getId();
+
+        webTestClient.get().uri("/question/{id}", multiPickQuestionId).exchange()
+                .expectStatus().isOk()
+                .expectBody(MultiPickQuestionDto.class)
+                .value(dto -> {
+                    assertThat(dto.getType()).isEqualTo(QuestionType.MULTI_PICK);
+                    assertThat(dto.getCorrectOptionCount()).isEqualTo(2);
+                    assertThat(dto.getOptions()).extracting(QuestionOptionDto::getText)
+                            .containsExactly(OPTION_TEXT_1, OPTION_TEXT_2, anotherOptionText);
+                });
+    }
+
+    @Test
+    public void getMultiPickQuestion_when_exists_then_the_payload_does_not_disclose_the_correct_options(
+            @Autowired WebTestClient webTestClient) {
+        MultiPickQuestion question = new MultiPickQuestion(QUESTION_TITLE, QUESTION_TEXT);
+        question.addOption(new QuestionOption(OPTION_TEXT_1, OptionState.CORRECT));
+        question.addOption(new QuestionOption(OPTION_TEXT_2, OptionState.INCORRECT));
+        Long multiPickQuestionId = questionRepository.save(question).getId();
+
+        webTestClient.get().uri("/question/{id}", multiPickQuestionId).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.correctOptionCount").isEqualTo(1)
+                .jsonPath("$.options[0].state").doesNotExist()
+                .jsonPath("$.options[0].correct").doesNotExist()
+                .jsonPath("$.correctOptionId").doesNotExist()
+                .jsonPath("$.correctOptionIds").doesNotExist();
     }
 
     @Test

@@ -6,12 +6,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.List;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import com.quizzler.api.domain.Answer;
 import com.quizzler.api.domain.QuizAttempt;
 import com.quizzler.api.domain.QuizSession;
+import com.quizzler.api.domain.OptionState;
+import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.dto.AnswerDto;
 import com.quizzler.api.dto.AnswerSubmissionDto;
@@ -54,11 +57,11 @@ class AnswerServiceTests {
     void submitAnswer_persists_new_answer_and_returns_correct_option() {
         Instant before = Instant.now().minus(1, ChronoUnit.SECONDS);
         AnswerDto expected = new AnswerDto(
-                ANSWER_ID, ATTEMPT_PUBLIC_ID, QUESTION_ID, SELECTED_OPTION_ID, CORRECT_OPTION_ID, before);
+                ANSWER_ID, ATTEMPT_PUBLIC_ID, QUESTION_ID, List.of(SELECTED_OPTION_ID), List.of(CORRECT_OPTION_ID), before);
         QuizSession session = new QuizSession(SESSION_PUBLIC_ID, null);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         SinglePickQuestion question = new SinglePickQuestion("Title", "Text");
-        question.setCorrectOptionId(CORRECT_OPTION_ID);
+        question.addOption(correctOption(CORRECT_OPTION_ID));
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(questionRepository.findById(QUESTION_ID)).thenReturn(Optional.of(question));
         when(answerRepository.save(any(Answer.class))).thenAnswer(call -> {
@@ -69,7 +72,7 @@ class AnswerServiceTests {
 
         AnswerDto dto = answerService.submitAnswer(
                 ATTEMPT_PUBLIC_ID,
-                new AnswerSubmissionDto(QUESTION_ID, SELECTED_OPTION_ID));
+                new AnswerSubmissionDto(QUESTION_ID, List.of(SELECTED_OPTION_ID)));
 
         assertThat(dto).
             usingRecursiveComparison().
@@ -84,7 +87,7 @@ class AnswerServiceTests {
 
         assertThatThrownBy(() -> answerService.submitAnswer(
                 ATTEMPT_PUBLIC_ID,
-                new AnswerSubmissionDto(QUESTION_ID, SELECTED_OPTION_ID)))
+                new AnswerSubmissionDto(QUESTION_ID, List.of(SELECTED_OPTION_ID))))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -98,8 +101,14 @@ class AnswerServiceTests {
 
         assertThatThrownBy(() -> answerService.submitAnswer(
                 ATTEMPT_PUBLIC_ID,
-                new AnswerSubmissionDto(QUESTION_ID, SELECTED_OPTION_ID)))
+                new AnswerSubmissionDto(QUESTION_ID, List.of(SELECTED_OPTION_ID))))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    private static QuestionOption correctOption(long optionId) {
+        QuestionOption option = new QuestionOption("Correct option", OptionState.CORRECT);
+        ReflectionTestUtils.setField(option, "id", optionId);
+        return option;
     }
 }

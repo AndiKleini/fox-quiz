@@ -1,16 +1,19 @@
 package com.quizzler.api.dto;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class AnswerSubmissionDto {
 
     private long questionId;
-    private long selectedOptionId;
+    private List<Long> selectedOptionIds = new ArrayList<>();
 
     public AnswerSubmissionDto() {
     }
 
-    public AnswerSubmissionDto(long questionId, long selectedOptionId) {
+    public AnswerSubmissionDto(long questionId, List<Long> selectedOptionIds) {
         this.questionId = questionId;
-        this.selectedOptionId = selectedOptionId;
+        this.selectedOptionIds = selectedOptionIds == null ? new ArrayList<>() : new ArrayList<>(selectedOptionIds);
     }
 
     public long getQuestionId() {
@@ -21,11 +24,11 @@ public class AnswerSubmissionDto {
         this.questionId = questionId;
     }
 
-    public long getSelectedOptionId() {
-        return selectedOptionId;
+    public List<Long> getSelectedOptionIds() {
+        return selectedOptionIds;
     }
 
-    public void setSelectedOptionId(long selectedOptionId) {
-        this.selectedOptionId = selectedOptionId;
+    public void setSelectedOptionIds(List<Long> selectedOptionIds) {
+        this.selectedOptionIds = selectedOptionIds == null ? new ArrayList<>() : new ArrayList<>(selectedOptionIds);
     }
 }

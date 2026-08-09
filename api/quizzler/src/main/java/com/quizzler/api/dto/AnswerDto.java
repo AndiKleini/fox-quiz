@@ -1,27 +1,28 @@
 package com.quizzler.api.dto;
 
 import java.time.Instant;
+import java.util.List;
 
 public class AnswerDto {
 
     private final Long id;
     private final String attemptId;
     private final long questionId;
-    private final long selectedOptionId;
-    private final long correctOptionId;
+    private final List<Long> selectedOptionIds;
+    private final List<Long> correctOptionIds;
     private final Instant submittedAt;
 
     public AnswerDto(Long id,
                      String attemptId,
                      long questionId,
-                     long selectedOptionId,
-                     long correctOptionId,
+                     List<Long> selectedOptionIds,
+                     List<Long> correctOptionIds,
                      Instant submittedAt) {
         this.id = id;
         this.attemptId = attemptId;
         this.questionId = questionId;
-        this.selectedOptionId = selectedOptionId;
-        this.correctOptionId = correctOptionId;
+        this.selectedOptionIds = selectedOptionIds == null ? List.of() : List.copyOf(selectedOptionIds);
+        this.correctOptionIds = correctOptionIds == null ? List.of() : List.copyOf(correctOptionIds);
         this.submittedAt = submittedAt;
     }
 
@@ -37,12 +38,12 @@ public class AnswerDto {
         return questionId;
     }
 
-    public long getSelectedOptionId() {
-        return selectedOptionId;
+    public List<Long> getSelectedOptionIds() {
+        return selectedOptionIds;
     }
 
-    public long getCorrectOptionId() {
-        return correctOptionId;
+    public List<Long> getCorrectOptionIds() {
+        return correctOptionIds;
     }
 
     public Instant getSubmittedAt() {

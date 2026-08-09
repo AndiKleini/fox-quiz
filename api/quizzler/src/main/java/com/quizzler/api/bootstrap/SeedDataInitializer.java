@@ -10,7 +10,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizzler.api.domain.QuizSession;
 import com.quizzler.api.domain.QuizSpecification;
-import com.quizzler.api.domain.SinglePickOption;
+import com.quizzler.api.domain.MultiPickQuestion;
+import com.quizzler.api.domain.OptionState;
+import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.repository.QuestionRepository;
 import com.quizzler.api.repository.QuizSessionRepository;
@@ -34,6 +36,17 @@ public class SeedDataInitializer implements CommandLineRunner {
             CORRECT_OPTION_TEXT,
             "Flexibility at runtime (configurability).",
             "Non-repudiability.");
+    static final String MULTI_QUESTION_TITLE = "Question ES 2";
+    static final String MULTI_QUESTION_TEXT =
+            "Which of the following statements about layered architectures are correct?";
+    static final List<String> MULTI_CORRECT_OPTION_TEXTS = List.of(
+            "A layer may only use the layer directly below it, unless the architecture allows layer bridging.",
+            "Layers can be exchanged as long as their interface stays stable.");
+    static final List<String> MULTI_OPTION_TEXTS = List.of(
+            MULTI_CORRECT_OPTION_TEXTS.get(0),
+            "Every layer has to be deployed as a separate process.",
+            MULTI_CORRECT_OPTION_TEXTS.get(1),
+            "Layering reduces the number of calls needed to serve a request.");
 
     private final QuestionRepository questionRepository;
     private final QuizSpecificationRepository quizSpecificationRepository;
@@ -59,8 +72,11 @@ public class SeedDataInitializer implements CommandLineRunner {
             long secondQuestionId = seedQuestion(rotated(OPTION_TEXTS, 1));
             long thirdQuestionId = seedQuestion(rotated(OPTION_TEXTS, 2));
 
+            long multiPickQuestionId = seedMultiPickQuestion();
+
             QuizSpecification specification = quizSpecificationRepository.save(
-                    new QuizSpecification(List.of(firstQuestionId, secondQuestionId, thirdQuestionId)));
+                    new QuizSpecification(
+                            List.of(firstQuestionId, secondQuestionId, thirdQuestionId, multiPickQuestionId)));
 
             quizSessionRepository.save(new QuizSession(SEED_SESSION_PUBLIC_ID, specification));
         }
@@ -101,18 +117,8 @@ public class SeedDataInitializer implements CommandLineRunner {
 
     private long seedQuestionFromDto(QuestionDto dto) {
         SinglePickQuestion question = new SinglePickQuestion(dto.title, dto.text);
-        dto.options.forEach(text -> question.addOption(new SinglePickOption(text)));
-        SinglePickQuestion saved = questionRepository.save(question);
-
-        long correctOptionId = saved.getOptions().stream()
-                .filter(option -> dto.correctOption.equals(option.getText()))
-                .findFirst()
-                .map(SinglePickOption::getId)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Question '" + dto.title + "' is missing the correct option text"));
-
-        saved.setCorrectOptionId(correctOptionId);
-        return questionRepository.save(saved).getId();
+        dto.options.forEach(text -> question.addOption(new QuestionOption(text, stateOf(text, dto.correctOption))));
+        return questionRepository.save(question).getId();
     }
 
     static class SessionDto {
@@ -129,16 +135,20 @@ public class SeedDataInitializer implements CommandLineRunner {
 
     private long seedQuestion(List<String> optionTexts) {
         SinglePickQuestion question = new SinglePickQuestion(QUESTION_TITLE, QUESTION_TEXT);
-        optionTexts.forEach(text -> question.addOption(new SinglePickOption(text)));
-        SinglePickQuestion saved = questionRepository.save(question);
-        long correctOptionId = saved.getOptions().stream()
-                .filter(option -> CORRECT_OPTION_TEXT.equals(option.getText()))
-                .findFirst()
-                .map(SinglePickOption::getId)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Seeded question is missing the correct option text"));
-        saved.setCorrectOptionId(correctOptionId);
-        return questionRepository.save(saved).getId();
+        optionTexts.forEach(text -> question.addOption(new QuestionOption(text, stateOf(text, CORRECT_OPTION_TEXT))));
+        return questionRepository.save(question).getId();
+    }
+
+    private long seedMultiPickQuestion() {
+        MultiPickQuestion question = new MultiPickQuestion(MULTI_QUESTION_TITLE, MULTI_QUESTION_TEXT);
+        MULTI_OPTION_TEXTS.forEach(text -> question.addOption(new QuestionOption(
+                text,
+                MULTI_CORRECT_OPTION_TEXTS.contains(text) ? OptionState.CORRECT : OptionState.INCORRECT)));
+        return questionRepository.save(question).getId();
+    }
+
+    private static OptionState stateOf(String optionText, String correctOptionText) {
+        return optionText.equals(correctOptionText) ? OptionState.CORRECT : OptionState.INCORRECT;
     }
 
     private static List<String> rotated(List<String> source, int shift) {

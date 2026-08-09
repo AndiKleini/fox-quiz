@@ -1,6 +1,8 @@
 package com.quizzler.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
+import org.assertj.core.api.InstanceOfAssertFactories;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
@@ -11,6 +13,9 @@ import com.quizzler.api.domain.Answer;
 import com.quizzler.api.domain.QuizAttempt;
 import com.quizzler.api.domain.QuizSession;
 import com.quizzler.api.domain.QuizSpecification;
+import com.quizzler.api.domain.OptionState;
+import com.quizzler.api.domain.QuestionOption;
+import com.quizzler.api.domain.MultiPickQuestion;
 import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.dto.AnswerDto;
 import com.quizzler.api.dto.AnswerSubmissionDto;
@@ -41,7 +46,6 @@ public class QuizAttemptControllerTests {
     private static final String SESSION_PUBLIC_ID = "11111111-2222-3333-4444-555555555555";
     private static final String ATTEMPT_PUBLIC_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
     private static final long SELECTED_OPTION_ID = 3L;
-    private static final long CORRECT_OPTION_ID = 2L;
 
     @Autowired
     private QuestionRepository questionRepository;
@@ -59,6 +63,7 @@ public class QuizAttemptControllerTests {
     private AnswerRepository answerRepository;
 
     private Long seededQuestionId;
+    private Long seededCorrectOptionId;
     private QuizSpecification seededSpecification;
 
     @BeforeEach
@@ -70,8 +75,11 @@ public class QuizAttemptControllerTests {
         questionRepository.deleteAll();
 
         SinglePickQuestion question = new SinglePickQuestion("Title", "Text");
-        question.setCorrectOptionId(CORRECT_OPTION_ID);
-        seededQuestionId = questionRepository.save(question).getId();
+        question.addOption(new QuestionOption("Wrong option", OptionState.INCORRECT));
+        question.addOption(new QuestionOption("Correct option", OptionState.CORRECT));
+        SinglePickQuestion savedQuestion = questionRepository.save(question);
+        seededQuestionId = savedQuestion.getId();
+        seededCorrectOptionId = savedQuestion.getCorrectOptionIds().get(0);
         seededSpecification = quizSpecificationRepository.save(
                 new QuizSpecification(List.of(seededQuestionId)));
     }
@@ -104,14 +112,14 @@ public class QuizAttemptControllerTests {
     @Test
     public void getAttempt_returns_the_question_sequence_in_specification_order(@Autowired WebTestClient webTestClient) {
         SinglePickQuestion second = new SinglePickQuestion("Title 2", "Text 2");
-        second.setCorrectOptionId(CORRECT_OPTION_ID);
+        second.addOption(new QuestionOption("Correct option", OptionState.CORRECT));
         Long secondQuestionId = questionRepository.save(second).getId();
         QuizSpecification multiSpec = quizSpecificationRepository.save(
                 new QuizSpecification(List.of(seededQuestionId, secondQuestionId)));
         QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, multiSpec));
         QuizAttempt attempt = quizAttemptRepository.save(
                 new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
-        answerRepository.save(new Answer(attempt, seededQuestionId, SELECTED_OPTION_ID, Instant.now()));
+        answerRepository.save(new Answer(attempt, seededQuestionId, List.of(SELECTED_OPTION_ID), Instant.now()));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
                 .expectStatus().isOk()
@@ -133,7 +141,7 @@ public class QuizAttemptControllerTests {
         QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
         QuizAttempt attempt = quizAttemptRepository.save(
                 new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
-        answerRepository.save(new Answer(attempt, seededQuestionId, SELECTED_OPTION_ID, Instant.now()));
+        answerRepository.save(new Answer(attempt, seededQuestionId, List.of(SELECTED_OPTION_ID), Instant.now()));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
                 .expectStatus().isOk()
@@ -154,7 +162,7 @@ public class QuizAttemptControllerTests {
         QuizSession session = quizSessionRepository.save(
                 new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
-        AnswerSubmissionDto submission = new AnswerSubmissionDto(seededQuestionId, SELECTED_OPTION_ID);
+        AnswerSubmissionDto submission = new AnswerSubmissionDto(seededQuestionId, List.of(SELECTED_OPTION_ID));
         Instant before = Instant.now().minus(1, ChronoUnit.SECONDS);
 
         webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)
@@ -164,7 +172,8 @@ public class QuizAttemptControllerTests {
                 .expectBody(AnswerDto.class)
                 .value(dto -> {
                     AnswerDto expected = new AnswerDto(
-                            dto.getId(), ATTEMPT_PUBLIC_ID, seededQuestionId, SELECTED_OPTION_ID, CORRECT_OPTION_ID, dto.getSubmittedAt());
+                            dto.getId(), ATTEMPT_PUBLIC_ID, seededQuestionId, List.of(SELECTED_OPTION_ID),
+                            List.of(seededCorrectOptionId), dto.getSubmittedAt());
                     assertThat(dto).usingRecursiveComparison().isEqualTo(expected);
                     assertThat(dto.getId()).isNotNull();
                     assertThat(dto.getSubmittedAt()).isAfterOrEqualTo(before);
@@ -176,8 +185,8 @@ public class QuizAttemptControllerTests {
         QuizSession session = quizSessionRepository.save(
                 new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
-        AnswerSubmissionDto first = new AnswerSubmissionDto(seededQuestionId, 1L);
-        AnswerSubmissionDto second = new AnswerSubmissionDto(seededQuestionId, 2L);
+        AnswerSubmissionDto first = new AnswerSubmissionDto(seededQuestionId, List.of(1L));
+        AnswerSubmissionDto second = new AnswerSubmissionDto(seededQuestionId, List.of(2L));
 
         webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)
                 .bodyValue(first).exchange().expectStatus().isCreated();
@@ -186,13 +195,43 @@ public class QuizAttemptControllerTests {
 
         List<Answer> stored = answerRepository.findAll();
         assertThat(stored).hasSize(2);
-        assertThat(stored).extracting(Answer::getSelectedOptionId).containsExactlyInAnyOrder(1L, 2L);
+        assertThat(stored).flatExtracting(Answer::getSelectedOptionIds).containsExactlyInAnyOrder(1L, 2L);
+    }
+
+    @Test
+    public void submitAnswer_for_a_multi_pick_question_stores_every_selected_option_and_returns_all_correct_ones(
+            @Autowired WebTestClient webTestClient) {
+        MultiPickQuestion question = new MultiPickQuestion("Multi title", "Multi text");
+        question.addOption(new QuestionOption("First correct", OptionState.CORRECT));
+        question.addOption(new QuestionOption("Wrong", OptionState.INCORRECT));
+        question.addOption(new QuestionOption("Second correct", OptionState.CORRECT));
+        MultiPickQuestion savedQuestion = questionRepository.save(question);
+        List<Long> correctOptionIds = savedQuestion.getCorrectOptionIds();
+        List<Long> selectedOptionIds = List.of(correctOptionIds.get(0), savedQuestion.getOptions().get(1).getId());
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
+
+        webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)
+                .bodyValue(new AnswerSubmissionDto(savedQuestion.getId(), selectedOptionIds))
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(AnswerDto.class)
+                .value(dto -> {
+                    assertThat(dto.getSelectedOptionIds()).containsExactlyInAnyOrderElementsOf(selectedOptionIds);
+                    assertThat(dto.getCorrectOptionIds()).containsExactlyInAnyOrderElementsOf(correctOptionIds);
+                    assertThat(dto.getCorrectOptionIds()).hasSize(2);
+                });
+
+        assertThat(answerRepository.findAll())
+                .singleElement()
+                .extracting(Answer::getSelectedOptionIds, InstanceOfAssertFactories.collection(Long.class))
+                .containsExactlyInAnyOrderElementsOf(selectedOptionIds);
     }
 
     @Test
     public void submitAnswer_when_attempt_not_exists_returns_404(@Autowired WebTestClient webTestClient) {
         webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)
-                .bodyValue(new AnswerSubmissionDto(seededQuestionId, SELECTED_OPTION_ID))
+                .bodyValue(new AnswerSubmissionDto(seededQuestionId, List.of(SELECTED_OPTION_ID)))
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
     }

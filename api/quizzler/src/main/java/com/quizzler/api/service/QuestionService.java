@@ -3,10 +3,13 @@ package com.quizzler.api.service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.quizzler.api.domain.MultiPickQuestion;
 import com.quizzler.api.domain.Question;
-import com.quizzler.api.domain.SinglePickOption;
+import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
-import com.quizzler.api.dto.SinglePickOptionDto;
+import com.quizzler.api.dto.MultiPickQuestionDto;
+import com.quizzler.api.dto.QuestionDto;
+import com.quizzler.api.dto.QuestionOptionDto;
 import com.quizzler.api.dto.SinglePickQuestionDto;
 import com.quizzler.api.repository.QuestionRepository;
 import org.springframework.http.HttpStatus;
@@ -24,30 +27,43 @@ public class QuestionService {
     }
 
     @Transactional(readOnly = true)
-    public SinglePickQuestionDto getSinglePickQuestion(long questionId) {
+    public QuestionDto getQuestion(long questionId) {
         Question question = questionRepository.findById(questionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Question " + questionId + " not found"));
 
-        if (!(question instanceof SinglePickQuestion)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Question " + questionId + " is not a single-pick question");
+        if (question instanceof SinglePickQuestion) {
+            return toDto((SinglePickQuestion) question);
         }
-        return toDto((SinglePickQuestion) question);
+        if (question instanceof MultiPickQuestion) {
+            return toDto((MultiPickQuestion) question);
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Question " + questionId + " has an unsupported type");
     }
 
     private SinglePickQuestionDto toDto(SinglePickQuestion question) {
-        List<SinglePickOptionDto> options = question.getOptions().stream()
-                .map(this::toDto)
-                .collect(Collectors.toList());
         return new SinglePickQuestionDto(
                 question.getId(),
+                question.getType(),
                 question.getTitle(),
                 question.getText(),
-                options);
+                toDto(question.getOptions()));
     }
 
-    private SinglePickOptionDto toDto(SinglePickOption option) {
-        return new SinglePickOptionDto(option.getId(), option.getText());
+    private MultiPickQuestionDto toDto(MultiPickQuestion question) {
+        return new MultiPickQuestionDto(
+                question.getId(),
+                question.getType(),
+                question.getTitle(),
+                question.getText(),
+                question.getCorrectOptionCount(),
+                toDto(question.getOptions()));
+    }
+
+    private List<QuestionOptionDto> toDto(List<QuestionOption> options) {
+        return options.stream()
+                .map(option -> new QuestionOptionDto(option.getId(), option.getText()))
+                .collect(Collectors.toList());
     }
 }

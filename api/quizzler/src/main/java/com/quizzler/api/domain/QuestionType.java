@@ -1,5 +1,6 @@
 package com.quizzler.api.domain;
 
 public enum QuestionType {
-    SINGLE_PICK
+    SINGLE_PICK,
+    MULTI_PICK
 }

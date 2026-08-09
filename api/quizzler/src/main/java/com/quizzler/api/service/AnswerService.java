@@ -1,10 +1,12 @@
 package com.quizzler.api.service;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.quizzler.api.domain.Answer;
+import com.quizzler.api.domain.Question;
 import com.quizzler.api.domain.QuizAttempt;
-import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.dto.AnswerDto;
 import com.quizzler.api.dto.AnswerSubmissionDto;
 import com.quizzler.api.repository.AnswerRepository;
@@ -34,27 +36,25 @@ public class AnswerService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Attempt " + attemptPublicId + " not found"));
 
-        SinglePickQuestion question = questionRepository.findById(submission.getQuestionId())
-                .filter(SinglePickQuestion.class::isInstance)
-                .map(SinglePickQuestion.class::cast)
+        Question question = questionRepository.findById(submission.getQuestionId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Single pick question " + submission.getQuestionId() + " not found"));
+                        "Question " + submission.getQuestionId() + " not found"));
 
         Answer answer = new Answer(
                 attempt,
                 submission.getQuestionId(),
-                submission.getSelectedOptionId(),
+                submission.getSelectedOptionIds(),
                 Instant.now());
-        return toDto(answerRepository.save(answer), question.getCorrectOptionId());
+        return toDto(answerRepository.save(answer), question.getCorrectOptionIds());
     }
 
-    private AnswerDto toDto(Answer answer, Long correctOptionId) {
+    private AnswerDto toDto(Answer answer, List<Long> correctOptionIds) {
         return new AnswerDto(
                 answer.getId(),
                 answer.getAttempt().getPublicId(),
                 answer.getQuestionId(),
-                answer.getSelectedOptionId(),
-                correctOptionId == null ? 0L : correctOptionId,
+                new ArrayList<>(answer.getSelectedOptionIds()),
+                correctOptionIds,
                 answer.getSubmittedAt());
     }
 }

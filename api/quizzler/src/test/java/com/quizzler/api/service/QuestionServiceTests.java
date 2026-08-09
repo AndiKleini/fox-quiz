@@ -7,10 +7,12 @@ import static org.mockito.Mockito.when;
 import java.util.Optional;
 import java.util.List;
 
-import com.quizzler.api.domain.SinglePickOption;
+import com.quizzler.api.domain.OptionState;
+import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
-import com.quizzler.api.dto.SinglePickOptionDto;
+import com.quizzler.api.dto.QuestionOptionDto;
 import com.quizzler.api.domain.QuestionType;
+import com.quizzler.api.dto.QuestionDto;
 import com.quizzler.api.dto.SinglePickQuestionDto;
 import com.quizzler.api.repository.QuestionRepository;
 
@@ -48,12 +50,13 @@ class QuestionServiceTests {
         SinglePickQuestion question = new SinglePickQuestion(QUESTION_TITLE, QUESTION_TEXT);
         ReflectionTestUtils.setField(question, "id", 42L);
         for (int i = 0; i < optionIds.length; i++) {
-            SinglePickOption option = new SinglePickOption(new String[]{OPTION_TEXT_1, OPTION_TEXT_2, OPTION_TEXT_3, OPTION_TEXT_4}[i]);
+            QuestionOption option = new QuestionOption(
+                    new String[]{OPTION_TEXT_1, OPTION_TEXT_2, OPTION_TEXT_3, OPTION_TEXT_4}[i],
+                    optionIds[i] == 20L ? OptionState.CORRECT : OptionState.INCORRECT);
             ReflectionTestUtils.setField(option, "id", optionIds[i]);
             question.addOption(option);
         }
         seededQuestion = question;
-        seededQuestion.setCorrectOptionId(20L);
     }
 
     @Test
@@ -62,17 +65,18 @@ class QuestionServiceTests {
 
         SinglePickQuestionDto expectedDto = new SinglePickQuestionDto(
                 42L,
+                QuestionType.SINGLE_PICK,
                 QUESTION_TITLE,
                 QUESTION_TEXT,
                 List.of(
-                        new SinglePickOptionDto(10L, OPTION_TEXT_1),
-                        new SinglePickOptionDto(20L, OPTION_TEXT_2),
-                        new SinglePickOptionDto(30L, OPTION_TEXT_3),
-                        new SinglePickOptionDto(40L, OPTION_TEXT_4)
+                        new QuestionOptionDto(10L, OPTION_TEXT_1),
+                        new QuestionOptionDto(20L, OPTION_TEXT_2),
+                        new QuestionOptionDto(30L, OPTION_TEXT_3),
+                        new QuestionOptionDto(40L, OPTION_TEXT_4)
                 )
         );
 
-        SinglePickQuestionDto dto = questionService.getSinglePickQuestion(42L);
+        QuestionDto dto = questionService.getQuestion(42L);
 
         assertThat(dto).usingRecursiveComparison().isEqualTo(expectedDto);
     }
@@ -81,7 +85,7 @@ class QuestionServiceTests {
     void getSinglePickQuestion_when_not_exists_throws() {
         when(questionRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> questionService.getSinglePickQuestion(99L))
+        assertThatThrownBy(() -> questionService.getQuestion(99L))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }

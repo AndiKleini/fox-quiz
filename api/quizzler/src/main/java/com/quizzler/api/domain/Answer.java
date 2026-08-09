@@ -1,8 +1,13 @@
 package com.quizzler.api.domain;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
+import javax.persistence.CollectionTable;
 import javax.persistence.Column;
+import javax.persistence.ElementCollection;
 import javax.persistence.Entity;
 import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
@@ -27,8 +32,12 @@ public class Answer {
     @Column(name = "question_id", nullable = false)
     private long questionId;
 
-    @Column(name = "selected_option_id", nullable = false)
-    private long selectedOptionId;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "answer_selected_option",
+            joinColumns = @JoinColumn(name = "answer_id", nullable = false))
+    @Column(name = "option_id", nullable = false)
+    private Set<Long> selectedOptionIds = new LinkedHashSet<>();
 
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt;
@@ -36,10 +45,10 @@ public class Answer {
     protected Answer() {
     }
 
-    public Answer(QuizAttempt attempt, long questionId, long selectedOptionId, Instant submittedAt) {
+    public Answer(QuizAttempt attempt, long questionId, Collection<Long> selectedOptionIds, Instant submittedAt) {
         this.attempt = attempt;
         this.questionId = questionId;
-        this.selectedOptionId = selectedOptionId;
+        this.selectedOptionIds.addAll(selectedOptionIds);
         this.submittedAt = submittedAt;
     }
 
@@ -55,8 +64,8 @@ public class Answer {
         return questionId;
     }
 
-    public long getSelectedOptionId() {
-        return selectedOptionId;
+    public Set<Long> getSelectedOptionIds() {
+        return selectedOptionIds;
     }
 
     public Instant getSubmittedAt() {

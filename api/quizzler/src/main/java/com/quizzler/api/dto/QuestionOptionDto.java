@@ -1,11 +1,15 @@
 package com.quizzler.api.dto;
 
-public class SinglePickOptionDto {
+/**
+ * Wire format of an option. Deliberately omits the option state, so that the correct
+ * options are never disclosed with the question.
+ */
+public class QuestionOptionDto {
 
     private final Long id;
     private final String text;
 
-    public SinglePickOptionDto(Long id, String text) {
+    public QuestionOptionDto(Long id, String text) {
         this.id = id;
         this.text = text;
     }

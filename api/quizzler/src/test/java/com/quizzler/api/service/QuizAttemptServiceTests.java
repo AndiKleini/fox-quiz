@@ -109,7 +109,7 @@ class QuizAttemptServiceTests {
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt))
-                .thenReturn(List.of(new Answer(attempt, FIRST_QUESTION_ID, 1L, Instant.now())));
+                .thenReturn(List.of(new Answer(attempt, FIRST_QUESTION_ID, List.of(1L), Instant.now())));
         // deliberately not in specification order - the service has to reindex the query result
         when(questionRepository.findAllById(unorderedQuestionList)).thenReturn(List.of(
                 singlePickQuestion(SECOND_QUESTION_ID),
@@ -156,8 +156,8 @@ class QuizAttemptServiceTests {
                 List.of(descriptor(FIRST_QUESTION_ID), descriptor(SECOND_QUESTION_ID)));
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt)).thenReturn(List.of(
-                new Answer(attempt, FIRST_QUESTION_ID, 1L, Instant.now()),
-                new Answer(attempt, SECOND_QUESTION_ID, 1L, Instant.now())));
+                new Answer(attempt, FIRST_QUESTION_ID, List.of(1L), Instant.now()),
+                new Answer(attempt, SECOND_QUESTION_ID, List.of(1L), Instant.now())));
         when(questionRepository.findAllById(List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID)))
                 .thenReturn(List.of(singlePickQuestion(FIRST_QUESTION_ID), singlePickQuestion(SECOND_QUESTION_ID)));
 

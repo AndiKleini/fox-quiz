@@ -1,6 +1,6 @@
 package com.quizzler.api.controller;
 
-import com.quizzler.api.dto.SinglePickQuestionDto;
+import com.quizzler.api.dto.QuestionDto;
 import com.quizzler.api.service.QuestionService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,7 +18,7 @@ public class QuestionController {
     }
 
     @GetMapping("/{questionId}")
-    public SinglePickQuestionDto getQuestion(@PathVariable long questionId) {
-        return questionService.getSinglePickQuestion(questionId);
+    public QuestionDto getQuestion(@PathVariable long questionId) {
+        return questionService.getQuestion(questionId);
     }
 }
