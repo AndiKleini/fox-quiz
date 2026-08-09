@@ -9,4 +9,6 @@ Documents the necessary refactoring steps and changes.
 
 ## REQ_3
 
-1. Refactor interface for questiontype for Supporting different question types in step-attempt
+1. Refactor interface for singlepick for Supporting different question types in step-attempt
+2. Assume that the API returns additionally to the questionId also the type of questions so that the attempt component knows which control (e.g.: SinglePick / Multipick) should be rendered. Remove the bridges for the SinglePick from the component.
+3. Extend the API so that questiontype is supported in the response of quiz-attenmpt get request.

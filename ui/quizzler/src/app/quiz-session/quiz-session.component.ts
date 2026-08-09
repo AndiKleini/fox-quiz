@@ -52,7 +52,7 @@ export class QuizSessionComponent implements OnInit {
         if (!attempt) {
           return;
         }
-        const firstQuestionId = attempt.questionIds[0];
+        const firstQuestionId = attempt.questions[0]?.id;
         if (firstQuestionId === undefined) {
           console.error(`Attempt ${attempt.attemptId} has no questions`);
           this.router.navigate(['/error']);

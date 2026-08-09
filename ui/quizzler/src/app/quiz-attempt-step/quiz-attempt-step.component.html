@@ -1,15 +1,19 @@
-<quizzler-singlepick
-    [questionId]="questionId()"
-    [correctAnswer]="correctAnswer()"
-    [selectedAnswer]="selectedAnswer"
-    [isCorrect]="isCorrect"
-    (isSubmitEnabled)="onSubmitEnabled($event)">
-</quizzler-singlepick>
-<button 
+@switch (currentQuestionType()) {
+    @case ('SINGLE_PICK') {
+        <quizzler-singlepick
+            [questionId]="questionId()"
+            [correctAnswer]="correctAnswer()"
+            [selectedAnswer]="selectedAnswer"
+            [isCorrect]="isCorrect"
+            (isSubmitEnabled)="onSubmitEnabled($event)">
+        </quizzler-singlepick>
+    }
+}
+<button
     testid="submit-next-button"
-    [disabled]="!isSubmitEnabled()" 
-    type="button" 
-    (click)="isEvaluated() ?  onNext() : submit()" 
-    [class]="buttonClass"> 
-        {{ buttonLabel }} 
+    [disabled]="!isSubmitEnabled()"
+    type="button"
+    (click)="isEvaluated() ?  onNext() : submit()"
+    [class]="buttonClass">
+        {{ buttonLabel }}
 </button>

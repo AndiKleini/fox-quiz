@@ -2,6 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { map, Observable } from "rxjs";
 import { QuizAttempt } from "../entities/quizattempt";
+import { QuestionDescriptor } from "../entities/questiondescriptor";
 import { Answer } from "../entities/answer";
 import { environment } from "../../environments/environment";
 
@@ -12,14 +13,14 @@ export class QuizAttemptService {
     private http = inject(HttpClient);
 
     createAttempt(sessionId: string): Observable<QuizAttempt> {
-        return this.http.post<QuizAttempt>(`${apiBaseUrl}/session/${sessionId}/attempt`, null).pipe(
-            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, r.questionIds ?? []))
+        return this.http.post<AttemptResponse>(`${apiBaseUrl}/session/${sessionId}/attempt`, null).pipe(
+            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, toQuestionDescriptors(r.questionIds)))
         );
     }
 
     getAttempt(sessionId: string, attemptId: string): Observable<QuizAttempt> {
-        return this.http.get<QuizAttempt>(`${apiBaseUrl}/session/${sessionId}/attempt/${attemptId}`).pipe(
-            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, r.questionIds ?? []))
+        return this.http.get<AttemptResponse>(`${apiBaseUrl}/session/${sessionId}/attempt/${attemptId}`).pipe(
+            map(r => new QuizAttempt(r.attemptId, r.sessionId, r.completed, toQuestionDescriptors(r.questionIds)))
         );
     }
 
@@ -37,6 +38,22 @@ export class QuizAttemptService {
                 r.submittedAt))
         );
     }
+}
+
+interface AttemptResponse {
+    attemptId: string;
+    sessionId: string;
+    completed: boolean;
+    questionIds?: number[];
+}
+
+/**
+ * BRIDGE: the API delivers question ids only, without their type. Every question of an attempt
+ * is therefore assumed to be a single pick question. To be removed once the API delivers the
+ * question type along with the id.
+ */
+function toQuestionDescriptors(questionIds: number[] | undefined): QuestionDescriptor[] {
+    return (questionIds ?? []).map(id => new QuestionDescriptor(id, 'SINGLE_PICK'));
 }
 
 /**

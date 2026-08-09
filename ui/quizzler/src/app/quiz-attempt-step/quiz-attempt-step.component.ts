@@ -3,14 +3,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { SinglepickComponent } from '../singlepick/singlepick.component';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
-import { NgIf } from '@angular/common';
-import { Answer } from '../entities/answer';
-import { QuestionAnswer, SinglePickAnswer, noAnswer } from '../entities/questionanswer';
+import { QuestionAnswer, answerOf, noAnswer } from '../entities/questionanswer';
+import { QuestionDescriptor } from '../entities/questiondescriptor';
 
 @Component({
   selector: 'quizzler-quiz-attempt-step',
   standalone: true,
-  imports: [SinglepickComponent, NgIf],
+  imports: [SinglepickComponent],
   templateUrl: './quiz-attempt-step.component.html',
   styleUrl: './quiz-attempt-step.component.css'
 })
@@ -18,6 +17,7 @@ export class QuizAttemptStepComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private quizAttemptService = inject(QuizAttemptService);
+  private questions = signal<QuestionDescriptor[]>([]);
 
   public sessionId = this.route.snapshot.paramMap.get('sessionId') ?? '';
   public attemptId = this.route.snapshot.paramMap.get('attemptId') ?? '';
@@ -28,6 +28,8 @@ export class QuizAttemptStepComponent implements OnInit {
   public isCorrect = signal(false);
   public isEvaluated = computed(() => this.correctAnswer() !== undefined);
   public isSubmitEnabled = signal(false);
+  public currentQuestionType = computed(() =>
+    this.questions().find(question => question.id === this.questionId())?.type);
 
   get buttonClass(): string {
     if(!this.isEvaluated()) {
@@ -46,8 +48,6 @@ export class QuizAttemptStepComponent implements OnInit {
     return this.isCorrect() ? '✓ Next' : '✗ Next'
   }
 
-  private questionIds = signal<number[]>([]);
-
   ngOnInit(): void {
     this.quizAttemptService.getAttempt(this.sessionId, this.attemptId)
       .pipe(catchError(err => {
@@ -59,7 +59,7 @@ export class QuizAttemptStepComponent implements OnInit {
         if (!attempt) {
           return;
         }
-        this.questionIds.set(attempt.questionIds);
+        this.questions.set(attempt.questions);
       });
   }
 
@@ -77,13 +77,13 @@ export class QuizAttemptStepComponent implements OnInit {
       }))
       .subscribe(answer => {
         if (answer) {
-          this.correctAnswer.set(this.toCorrectAnswer(answer));
+          this.correctAnswer.set(answerOf(this.currentQuestionType()!, answer.correctOptionIds));
         }
       });
   }
 
   public onNext(): void {
-    const nextQuestionId = this.nextQuestionId();
+    const nextQuestionId = this.nextQuestionIdOrUndefined();
     if (nextQuestionId === undefined) {
       this.navigateToFinalStep();
       return;
@@ -96,20 +96,10 @@ export class QuizAttemptStepComponent implements OnInit {
     this.navigateToNextQuestion(nextQuestionId);
   }
 
-  /**
-   * The step renders single pick questions only, so the correct option ids delivered by the
-   * evaluation always describe a single pick answer.
-   * This is a kind of a bridge that will be removed once the step is made question type agnostic.
-   */
-  private toCorrectAnswer(answer: Answer): QuestionAnswer {
-    const [correctOptionId] = answer.correctOptionIds;
-    return correctOptionId === undefined ? noAnswer : new SinglePickAnswer(correctOptionId);
-  }
-
-  private nextQuestionId(): number | undefined {
-    const questionIds = this.questionIds();
-    const currentIndex = questionIds.indexOf(this.questionId());
-    return currentIndex === -1 ? undefined : questionIds[currentIndex + 1];
+  private nextQuestionIdOrUndefined(): number | undefined {
+    const questions = this.questions();
+    const currentIndex = questions.findIndex(question => question.id === this.questionId());
+    return currentIndex === -1 ? undefined : questions[currentIndex + 1]?.id;
   }
 
   private navigateToNextQuestion(nextQuestionId: number): void{

@@ -12,6 +12,7 @@ import { SingePickOption } from '../entities/singlepickoption';
 import { Answer } from '../entities/answer';
 import { SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 import { QuizAttempt } from '../entities/quizattempt';
+import { QuestionDescriptor } from '../entities/questiondescriptor';
 import { describe, it, expect, jest } from '@jest/globals';
 
 const SESSION_ID = '33d24a21-3f56-42c6-a959-6567ca56139e';
@@ -19,6 +20,7 @@ const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const QUESTION_ID = 42;
 const NEXT_QUESTION_ID = 43;
 const QUESTION_IDS = [QUESTION_ID, NEXT_QUESTION_ID];
+const QUESTION_DESCRIPTORS = QUESTION_IDS.map(id => new QuestionDescriptor(id, 'SINGLE_PICK'));
 const SELECTED_OPTION_ID = 2;
 const OTHER_OPTION_ID = 3;
 const NOW = '2026-05-28T10:00:00Z';
@@ -30,7 +32,7 @@ describe('QuizAttemptStepComponent', () => {
   let mockQuizAttemptService: { createAttempt: jest.Mock; submitAnswer: jest.Mock; getAttempt: jest.Mock };
 
   async function setup(attempt: Observable<QuizAttempt> = of(
-    new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_IDS))): Promise<void> {
+    new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_DESCRIPTORS))): Promise<void> {
     mockRouter = { navigate: jest.fn() };
     mockQuizAttemptService = {
       createAttempt: jest.fn(),

@@ -6,6 +6,7 @@ import { SessionService } from '../services/quiz-sessionservice';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { QuizSession } from '../entities/quizsession';
 import { QuizAttempt } from '../entities/quizattempt';
+import { QuestionDescriptor } from '../entities/questiondescriptor';
 
 const SESSION_ID = '33d24a21-3f56-42c6-a959-6567ca56139e';
 const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -79,7 +80,7 @@ describe('QuizSessionComponent', () => {
 
   it('onStartQuiz_when_attempt_created_then_navigates_to_first_question', async () => {
     const loaded = new QuizSession(SESSION_ID);
-    const attempt = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, [QUESTION_ID]);
+    const attempt = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, [new QuestionDescriptor(QUESTION_ID, 'SINGLE_PICK')]);
     mockQuizAttemptService = { createAttempt: jest.fn().mockReturnValue(of(attempt)) };
     setupFixtureWith(sessionServiceReturning(loaded));
     await fixture.whenStable();
@@ -117,7 +118,7 @@ describe('QuizSessionComponent', () => {
   function setupFixtureWith(mockSessionService: SessionService): void {
     mockRouter = { navigate: jest.fn().mockResolvedValue(true) };
     mockQuizAttemptService ??= {
-      createAttempt: jest.fn().mockReturnValue(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, [QUESTION_ID])))
+      createAttempt: jest.fn().mockReturnValue(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, [new QuestionDescriptor(QUESTION_ID, 'SINGLE_PICK')])))
     };
     TestBed.configureTestingModule({
       imports: [QuizSessionComponent],

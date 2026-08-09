@@ -4,12 +4,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { QuizAttemptService } from './quiz-attemptservice';
 import { QuizAttempt } from '../entities/quizattempt';
+import { QuestionDescriptor } from '../entities/questiondescriptor';
 import { Answer } from '../entities/answer';
 
 const SESSION_ID = '33d24a21-3f56-42c6-a959-6567ca56139e';
 const ATTEMPT_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const QUESTION_ID = 42;
 const QUESTION_IDS = [42, 44, 43];
+const QUESTION_DESCRIPTORS = QUESTION_IDS.map(id => new QuestionDescriptor(id, 'SINGLE_PICK'));
 const SELECTED_OPTION_ID = 3;
 const ANSWER_ID = 7;
 const CORRECT_OPTION_ID = 2;
@@ -37,7 +39,7 @@ describe('QuizAttemptService', () => {
   afterEach(() => httpMock.verify());
 
   it('createAttempt_when_response_is_json_payload_maps_to_quiz_attempt_instance', () => {
-    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_IDS);
+    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_DESCRIPTORS);
     let actual: QuizAttempt | undefined;
 
     service.createAttempt(SESSION_ID).subscribe(a => actual = a);
@@ -69,7 +71,7 @@ describe('QuizAttemptService', () => {
   });
 
   it('getAttempt_when_response_is_json_payload_maps_to_quiz_attempt_instance', () => {
-    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_IDS);
+    const expected = new QuizAttempt(ATTEMPT_ID, SESSION_ID, false, QUESTION_DESCRIPTORS);
     let actual: QuizAttempt | undefined;
 
     service.getAttempt(SESSION_ID, ATTEMPT_ID).subscribe(a => actual = a);
@@ -101,7 +103,7 @@ describe('QuizAttemptService', () => {
     expect(actual?.completed).toBe(true);
   });
 
-  it('getAttempt_when_response_omits_question_ids_maps_to_empty_list', () => {
+  it('getAttempt_when_response_omits_question_ids_maps_to_empty_question_list', () => {
     let actual: QuizAttempt | undefined;
 
     service.getAttempt(SESSION_ID, ATTEMPT_ID).subscribe(a => actual = a);
