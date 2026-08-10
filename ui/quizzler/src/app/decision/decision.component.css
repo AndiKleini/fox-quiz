@@ -1,0 +1,103 @@
+/* Decision specific: one option per row with the two categories of the question as choices.
+   Mirrors the multi-pick look; shared styling (card, titles, button) comes from global styles.css. */
+.selection-hint {
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.selection-count {
+    font-weight: 400;
+    opacity: 0.7;
+}
+
+.option-item {
+    margin-bottom: 12px;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    transition: all 0.2s ease;
+}
+
+.option-text {
+    flex: 1;
+    min-width: 200px;
+}
+
+.option-label {
+    font-weight: 600;
+    display: inline-block;
+    min-width: 24px;
+}
+
+.category-choice {
+    display: flex;
+    gap: 8px;
+}
+
+.category-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.category-option:hover {
+    background-color: #f0f7ff;
+}
+
+.category-radio {
+    width: 16px;
+    height: 16px;
+}
+
+/* The category the quizzer picked for this option. */
+.chosen {
+    border: 2px solid var(--secondary);
+    background-color: rgba(0, 102, 179, 0.05);
+    font-weight: 600;
+}
+
+/* After the evaluation: the category the option actually belongs to. */
+.solution {
+    border: 2px solid var(--correct);
+    background-color: rgba(40, 167, 69, 0.08);
+}
+
+/* An option that carries a category, as long as the answer is not evaluated yet. */
+.decided {
+    border-color: var(--secondary);
+}
+
+/* Evaluated: the decision for this option was right ... */
+.correct {
+    border: 2px solid var(--correct);
+    background-color: rgba(40, 167, 69, 0.05);
+}
+
+/* ... or wrong. */
+.false {
+    border: 2px solid var(--false);
+    background-color: rgba(200, 23, 44, 0.05);
+}
+
+/* The answer has been evaluated: no option can be re-mapped. */
+.locked .category-option {
+    cursor: not-allowed;
+}
+
+.locked .category-option:hover {
+    background-color: transparent;
+}
+
+.locked .solution:hover {
+    background-color: rgba(40, 167, 69, 0.08);
+}

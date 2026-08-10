@@ -6,11 +6,13 @@ import { By } from '@angular/platform-browser';
 import { QuizAttemptStepComponent } from './quiz-attempt-step.component';
 import { SinglepickComponent } from '../singlepick/singlepick.component';
 import { MultipickComponent } from '../multipick/multipick.component';
+import { DecisionComponent } from '../decision/decision.component';
 import { QuestionService } from '../services/questionservice';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { SinglePickQuestion } from '../entities/singlepickquestion';
 import { QuestionOption } from '../entities/questionoption';
 import { MultiPickQuestion } from '../entities/multipickquestion';
+import { DecisionQuestion } from '../entities/decisionquestion';
 import { Answer } from '../entities/answer';
 import { SinglePickAnswer, noAnswer } from '../entities/questionanswer';
 import { QuizAttempt } from '../entities/quizattempt';
@@ -94,6 +96,16 @@ describe('QuizAttemptStepComponent', () => {
     const multipick = fixture.debugElement.query(By.directive(MultipickComponent));
     expect(multipick).toBeTruthy();
     expect((multipick.componentInstance as MultipickComponent).questionId()).toEqual(QUESTION_ID);
+  });
+
+  it('render_when_question_is_a_decision_question_then_the_decision_component_is_rendered', async () => {
+    await setup(of(new QuizAttempt(ATTEMPT_ID, SESSION_ID, false,
+      [new QuestionDescriptor(QUESTION_ID, 'DECISION')])));
+
+    expect(fixture.debugElement.query(By.directive(SinglepickComponent))).toBeNull();
+    const decision = fixture.debugElement.query(By.directive(DecisionComponent));
+    expect(decision).toBeTruthy();
+    expect((decision.componentInstance as DecisionComponent).questionId()).toEqual(QUESTION_ID);
   });
 
   it('selectOption_when_option_selected_then_component_state_ready_for_submission', async () => {
@@ -252,6 +264,18 @@ function questionServiceReturningOptions(): QuestionService {
       QUESTION_ID,
       'Question ES 1',
       'This is the text of a single pick question !',
+      [
+        new QuestionOption(1, 'Option 1'),
+        new QuestionOption(2, 'Option 2'),
+        new QuestionOption(3, 'Option 3'),
+        new QuestionOption(4, 'Option 4')
+      ]))),
+    getDecisionQuestionById: jest.fn().mockReturnValue(of(new DecisionQuestion(
+      QUESTION_ID,
+      'Question ES 3',
+      'This is the text of a decision question !',
+      'Fits',
+      'Not a fit',
       [
         new QuestionOption(1, 'Option 1'),
         new QuestionOption(2, 'Option 2'),

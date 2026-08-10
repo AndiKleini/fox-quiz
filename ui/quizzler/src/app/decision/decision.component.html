@@ -1,0 +1,42 @@
+@if (decisionQuestion(); as question) {
+    <div class="card">
+        <div class="title">{{question.title}}</div>
+        <div class="subtitle"> {{question.text}} </div>
+        <div class="selection-hint">
+            Map every option to one of the two categories
+            @if (!isEvaluated()) {
+                <span class="selection-count">({{ unmappedOptionCount() }} of {{ optionCount() }} still unclassified)</span>
+            }
+        </div>
+        @for (option of question.options; track option.id; let number = $index) {
+            <div class="option-item" id="optcontainer-{{option.id}}"
+                [ngClass]="{
+                    'decided': !isEvaluated() && isMapped(option.id),
+                    'correct': isEvaluated() && isDecisionCorrect(option.id),
+                    'false': isEvaluated() && !isDecisionCorrect(option.id),
+                    'locked': isEvaluated()
+                }">
+                <div class="category-choice" role="group" attr.aria-label="Category of option {{ number + 1 }}">
+                    @for (category of categories(); track category.value) {
+                        <label class="category-option" for="{{option.id}}-{{category.value}}"
+                            [ngClass]="{
+                                'chosen': isMappedTo(option.id, category.value),
+                                'solution': isEvaluated() && isCorrectCategory(option.id, category.value)
+                            }">
+                            <input id="{{option.id}}-{{category.value}}" type="radio"
+                                class="category-radio"
+                                name="option-{{option.id}}"
+                                [checked]="isMappedTo(option.id, category.value)"
+                                [disabled]="isEvaluated()"
+                                (change)="choose(option.id, category.value)">
+                            <span class="category-label">{{ category.label }}</span>
+                        </label>
+                    }
+                </div>
+                <div class="option-text">
+                    <span class="option-label">({{ number + 1 }})</span> {{option.text}}
+                </div>
+            </div>
+        }
+    </div>
+}

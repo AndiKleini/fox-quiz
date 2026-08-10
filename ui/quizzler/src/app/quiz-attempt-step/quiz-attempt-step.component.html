@@ -17,6 +17,15 @@
             (isSubmitEnabled)="onSubmitEnabled($event)">
         </quizzler-multipick>
     }
+    @case ('DECISION') {
+        <quizzler-decision
+            [questionId]="questionId()"
+            [correctAnswer]="correctAnswer()"
+            [selectedAnswer]="selectedAnswer"
+            [isCorrect]="isCorrect"
+            (isSubmitEnabled)="onSubmitEnabled($event)">
+        </quizzler-decision>
+    }
 }
 <button
     testid="submit-next-button"

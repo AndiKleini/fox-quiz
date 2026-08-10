@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { SinglepickComponent } from '../singlepick/singlepick.component';
 import { MultipickComponent } from '../multipick/multipick.component';
+import { DecisionComponent } from '../decision/decision.component';
 import { QuizAttemptService } from '../services/quiz-attemptservice';
 import { QuestionAnswer, answerOf, noAnswer } from '../entities/questionanswer';
 import { QuestionDescriptor } from '../entities/questiondescriptor';
@@ -10,7 +11,7 @@ import { QuestionDescriptor } from '../entities/questiondescriptor';
 @Component({
   selector: 'quizzler-quiz-attempt-step',
   standalone: true,
-  imports: [SinglepickComponent, MultipickComponent],
+  imports: [SinglepickComponent, MultipickComponent, DecisionComponent],
   templateUrl: './quiz-attempt-step.component.html',
   styleUrl: './quiz-attempt-step.component.css'
 })
