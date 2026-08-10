@@ -3,10 +3,12 @@ package com.quizzler.api.service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.quizzler.api.domain.DecisionQuestion;
 import com.quizzler.api.domain.MultiPickQuestion;
 import com.quizzler.api.domain.Question;
 import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
+import com.quizzler.api.dto.DecisionQuestionDto;
 import com.quizzler.api.dto.MultiPickQuestionDto;
 import com.quizzler.api.dto.QuestionDto;
 import com.quizzler.api.dto.QuestionOptionDto;
@@ -38,6 +40,9 @@ public class QuestionService {
         if (question instanceof MultiPickQuestion) {
             return toDto((MultiPickQuestion) question);
         }
+        if (question instanceof DecisionQuestion) {
+            return toDto((DecisionQuestion) question);
+        }
         throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Question " + questionId + " has an unsupported type");
     }
@@ -58,6 +63,17 @@ public class QuestionService {
                 question.getTitle(),
                 question.getText(),
                 question.getCorrectOptionCount(),
+                toDto(question.getOptions()));
+    }
+
+    private DecisionQuestionDto toDto(DecisionQuestion question) {
+        return new DecisionQuestionDto(
+                question.getId(),
+                question.getType(),
+                question.getTitle(),
+                question.getText(),
+                question.getPositiveCategory(),
+                question.getNegativeCategory(),
                 toDto(question.getOptions()));
     }
 

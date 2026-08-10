@@ -58,6 +58,23 @@
           "A test suite that fails when behaviour changes.",
           "Small steps that keep the build green."
         ]
+      },
+      {
+        "title": "Refactoring or Not?",
+        "text": "Decide for each of the following changes whether it is a refactoring.",
+        "type": "DECISION",
+        "positiveCategory": "Refactoring",
+        "negativeCategory": "Not a refactoring",
+        "options": [
+          "Extracting a long method into several smaller ones, leaving the behaviour unchanged.",
+          "Renaming a class so that its name matches the language of the domain.",
+          "Adding a cache in front of a slow query to speed up the endpoint.",
+          "Fixing an off-by-one error in a loop condition."
+        ],
+        "correctOptions": [
+          "Extracting a long method into several smaller ones, leaving the behaviour unchanged.",
+          "Renaming a class so that its name matches the language of the domain."
+        ]
       }
     ]
   }

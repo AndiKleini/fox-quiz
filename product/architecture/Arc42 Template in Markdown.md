@@ -288,10 +288,12 @@ erDiagram
   }
 
   question {
-    bigint  id     PK
-    varchar type   "discriminator: SINGLE_PICK | MULTI_PICK"
-    varchar title  "not null"
-    varchar text   "not null, len 2000"
+    bigint  id                PK
+    varchar type              "discriminator: SINGLE_PICK | MULTI_PICK | DECISION"
+    varchar title             "not null"
+    varchar text              "not null, len 2000"
+    varchar positive_category "DECISION only: label of the category of the CORRECT options"
+    varchar negative_category "DECISION only: label of the category of all other options"
   }
 
   question_option {
@@ -330,7 +332,7 @@ erDiagram
 | ----- | ------- |
 | `quiz_specification` | The reusable definition of a quiz: which questions, in which order. Holds no state of a run. |
 | `quiz_specification_question` | Collection table of the specification; `position` fixes the question order. |
-| `question` | All question types in one table (`SINGLE_TABLE` inheritance); `type` is the discriminator. Subtypes add no columns today. |
+| `question` | All question types in one table (`SINGLE_TABLE` inheritance); `type` is the discriminator. The only subtype-specific columns are the two category labels of a decision question, null for every other type. |
 | `question_option` | The options of a question. `state` carries the correctness — it is stored as an explicit numeric code so further states can be added without reinterpreting existing rows. |
 | `quiz_session` | A quiz specification handed out to participants under a `public_id`. |
 | `quiz_attempt` | One participant's run through a session, addressed by its own `public_id`. |
@@ -357,10 +359,11 @@ and any evaluation over an attempt has to pick the relevant one (today the
 client never resubmits, so this is latent).
 
 **Adding a question type** normally costs no schema change — a new
-`@DiscriminatorValue` reuses `question` and `question_option`. It only does
-when the type needs its own data: the decision questions of REQ_4 carry two
-category labels per question, which the single `question` table does not hold
-yet.
+`@DiscriminatorValue` reuses `question` and `question_option`. It only does when
+the type carries its own data, and then the columns are added to `question` and
+stay null for the other types (see *Design Decisions*): `DECISION` is the first
+such type, with `positive_category` and `negative_category`. Which category an
+option belongs to needs no new column either — it is `question_option.state`.
 
 Runtime View 
 ============
@@ -827,6 +830,16 @@ Design Decisions
     A consequence accepted deliberately: because the position lives only in the browser, reloading mid-quiz restarts the attempt at the question in the URL rather than at the first unanswered one. Resuming an interrupted attempt is not a requirement of the current iteration; the already-submitted answers are unaffected, since they are persisted per question.
 
 - **The progress of an attempt is derived from its answers, never stored as a pointer.** `QuizAttempt` deliberately holds no "current question" column: whether the attempt is finished is computed by checking that every question of the specification has an `Answer` row for the attempt. A stored pointer would be a second source of truth for a fact the answers already record, and the two can drift apart (an answer written while the pointer update is lost leaves the attempt stuck). This derivation is the single source of truth behind the `completed` flag of `QuizAttemptDto`.
+
+- **ADR: the two category labels of a decision question live in two nullable columns of `question`, not in a side table.** *(accepted, 2026-08-10 — REQ_4)*
+
+    *Context.* A decision question (REQ_4) maps every option to one of two question-specific categories, e.g. *is affected* / *is not affected*. The only data it adds over the existing types are those two labels: which category an option belongs to is already expressed by `question_option.state` (`CORRECT` = positive category, everything else = negative category). The hierarchy is mapped `SINGLE_TABLE` with a `type` discriminator.
+
+    *Decision.* `DecisionQuestion` adds `positive_category` and `negative_category` to the shared `question` table. Both are nullable and null for every other question type. The positive category is the one whose options carry `OptionState.CORRECT`, and it is the one presented first.
+
+    *Alternatives.* A 1:1 side table `decision_question_category` keyed by `question_id`, mapped as a `@SecondaryTable` on the subclass, was considered and rejected. It reads cleaner — no nullable columns on the shared table — but it buys less than it looks like here: `QuestionRepository` is a `JpaRepository<Question, Long>`, so every question read is polymorphic and would pay an outer join to a table that is empty for all other types. Its integrity argument does not hold either, because `spring.jpa.hibernate.ddl-auto=update` adds columns and tables to an existing schema but does not retrofit constraints — so *"a decision question names both categories"* is enforced in the application in both designs (`SeedDataInitializer.validate`) rather than by the database.
+
+    *Consequences.* Adding the type costs no join and no new table; existing databases pick up two nullable columns automatically on the next start. In exchange, `question` starts collecting subtype-specific columns — acceptable for one type, but the point to revisit when a second type brings its own data, since the nullable columns then stop being self-explanatory. Two further consequences are accepted deliberately: the database does not prevent a non-decision question from carrying category labels, and the presentation order of the categories is tied to the option states, so an author who wants the other label first has to invert both the labels and the `CORRECT` marks. Should categories ever grow beyond two (rejected for now), this design is not the migration path anyway — N categories force the option's category to become a reference instead of the `state` flag, which is the larger part of that change.
 
 Quality Requirements 
 ====================

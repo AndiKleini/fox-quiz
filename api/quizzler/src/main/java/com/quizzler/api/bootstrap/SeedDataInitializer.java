@@ -11,6 +11,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quizzler.api.domain.QuizSession;
 import com.quizzler.api.domain.QuizSpecification;
+import com.quizzler.api.domain.DecisionQuestion;
 import com.quizzler.api.domain.MultiPickQuestion;
 import com.quizzler.api.domain.Question;
 import com.quizzler.api.domain.QuestionType;
@@ -130,15 +131,21 @@ public class SeedDataInitializer implements CommandLineRunner {
     }
 
     private static Question newQuestion(QuestionDto dto) {
-        QuestionType type = dto.type == null ? QuestionType.SINGLE_PICK : QuestionType.valueOf(dto.type);
+        QuestionType type = typeOf(dto);
         switch (type) {
             case SINGLE_PICK:
                 return new SinglePickQuestion(dto.title, dto.text);
             case MULTI_PICK:
                 return new MultiPickQuestion(dto.title, dto.text);
+            case DECISION:
+                return new DecisionQuestion(dto.title, dto.text, dto.positiveCategory, dto.negativeCategory);
             default:
                 throw new IllegalStateException("Question '" + dto.title + "' has an unsupported type " + type);
         }
+    }
+
+    private static QuestionType typeOf(QuestionDto dto) {
+        return dto.type == null ? QuestionType.SINGLE_PICK : QuestionType.valueOf(dto.type);
     }
 
     /**
@@ -146,7 +153,13 @@ public class SeedDataInitializer implements CommandLineRunner {
      * correct options than intended, so the seed data is rejected instead.
      */
     private static void validate(QuestionDto dto) {
-        if (dto.correctOptions == null || dto.correctOptions.isEmpty()) {
+        QuestionType type = typeOf(dto);
+        if (dto.correctOptions == null) {
+            throw new IllegalStateException("Question '" + dto.title + "' declares no correctOptions");
+        }
+        // A decision question may legitimately put all of its options into the negative
+        // category, so an explicitly empty list is accepted for that type only.
+        if (dto.correctOptions.isEmpty() && type != QuestionType.DECISION) {
             throw new IllegalStateException("Question '" + dto.title + "' has no correct options");
         }
         List<String> unknown = dto.correctOptions.stream()
@@ -156,11 +169,18 @@ public class SeedDataInitializer implements CommandLineRunner {
             throw new IllegalStateException(
                     "Question '" + dto.title + "' declares correct options that are no options: " + unknown);
         }
-        if (QuestionType.SINGLE_PICK.name().equals(dto.type == null ? QuestionType.SINGLE_PICK.name() : dto.type)
-                && dto.correctOptions.size() != 1) {
+        if (type == QuestionType.SINGLE_PICK && dto.correctOptions.size() != 1) {
             throw new IllegalStateException(
                     "Single pick question '" + dto.title + "' must have exactly one correct option");
         }
+        if (type == QuestionType.DECISION && (isBlank(dto.positiveCategory) || isBlank(dto.negativeCategory))) {
+            throw new IllegalStateException(
+                    "Decision question '" + dto.title + "' must name both categories");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     static class SessionDto {
@@ -174,7 +194,16 @@ public class SeedDataInitializer implements CommandLineRunner {
         /** Question type, defaults to {@link QuestionType#SINGLE_PICK} when absent. */
         public String type;
         public List<String> options;
+        /**
+         * The options in state {@link OptionState#CORRECT}. For a {@link QuestionType#DECISION}
+         * question these are the options belonging to {@link #positiveCategory}; the remaining
+         * options belong to {@link #negativeCategory}.
+         */
         public List<String> correctOptions;
+        /** {@link QuestionType#DECISION} only: label of the category shown first. */
+        public String positiveCategory;
+        /** {@link QuestionType#DECISION} only: label of the category shown second. */
+        public String negativeCategory;
     }
 
     private long seedQuestion(List<String> optionTexts) {

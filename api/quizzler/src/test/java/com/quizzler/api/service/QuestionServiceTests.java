@@ -7,11 +7,13 @@ import static org.mockito.Mockito.when;
 import java.util.Optional;
 import java.util.List;
 
+import com.quizzler.api.domain.DecisionQuestion;
 import com.quizzler.api.domain.OptionState;
 import com.quizzler.api.domain.QuestionOption;
 import com.quizzler.api.domain.SinglePickQuestion;
 import com.quizzler.api.dto.QuestionOptionDto;
 import com.quizzler.api.domain.QuestionType;
+import com.quizzler.api.dto.DecisionQuestionDto;
 import com.quizzler.api.dto.QuestionDto;
 import com.quizzler.api.dto.SinglePickQuestionDto;
 import com.quizzler.api.repository.QuestionRepository;
@@ -35,6 +37,8 @@ class QuestionServiceTests {
     private static final String OPTION_TEXT_2 = "Flexibility in modifying the system.";
     private static final String OPTION_TEXT_3 = "Runtime configurability.";
     private static final String OPTION_TEXT_4 = "Non-repudiability.";
+    private static final String POSITIVE_CATEGORY = "Improved by layering";
+    private static final String NEGATIVE_CATEGORY = "Not improved by layering";
 
     @Mock
     private QuestionRepository questionRepository;
@@ -77,6 +81,37 @@ class QuestionServiceTests {
         );
 
         QuestionDto dto = questionService.getQuestion(42L);
+
+        assertThat(dto).usingRecursiveComparison().isEqualTo(expectedDto);
+    }
+
+    @Test
+    void getDecisionQuestion_returns_both_categories_but_no_option_states() {
+        DecisionQuestion question = new DecisionQuestion(
+                QUESTION_TITLE, QUESTION_TEXT, POSITIVE_CATEGORY, NEGATIVE_CATEGORY);
+        ReflectionTestUtils.setField(question, "id", 43L);
+        QuestionOption positive = new QuestionOption(OPTION_TEXT_1, OptionState.CORRECT);
+        ReflectionTestUtils.setField(positive, "id", 10L);
+        QuestionOption negative = new QuestionOption(OPTION_TEXT_2, OptionState.INCORRECT);
+        ReflectionTestUtils.setField(negative, "id", 20L);
+        question.addOption(positive);
+        question.addOption(negative);
+        when(questionRepository.findById(43L)).thenReturn(Optional.of(question));
+
+        DecisionQuestionDto expectedDto = new DecisionQuestionDto(
+                43L,
+                QuestionType.DECISION,
+                QUESTION_TITLE,
+                QUESTION_TEXT,
+                POSITIVE_CATEGORY,
+                NEGATIVE_CATEGORY,
+                List.of(
+                        new QuestionOptionDto(10L, OPTION_TEXT_1),
+                        new QuestionOptionDto(20L, OPTION_TEXT_2)
+                )
+        );
+
+        QuestionDto dto = questionService.getQuestion(43L);
 
         assertThat(dto).usingRecursiveComparison().isEqualTo(expectedDto);
     }
