@@ -251,6 +251,117 @@ flowchart TB
 | `config/` | `WebConfig` (CORS). |
 | `bootstrap/` | `SeedDataInitializer` — idempotent seed data on first startup. |
 
+### quizzler-db (PostgreSQL schema)
+
+The database is not an application building block of its own — it is the
+persistence structure *inside* `quizzler-api` and therefore documented here at
+level 2 (the deployment of the PostgreSQL instance is described in the
+Deployment View).
+
+The schema is not hand written and there is no migration tool: Hibernate derives
+it from the JPA entities in `domain/` and applies it with
+`spring.jpa.hibernate.ddl-auto=update`. The ER model below is therefore a
+projection of the domain model, not an independently designed one — the entities
+are the source of truth.
+
+```mermaid
+erDiagram
+  quiz_specification            ||--o{ quiz_specification_question : "lists"
+  quiz_specification            ||--o{ quiz_session               : "is instantiated as"
+  quiz_session                  ||--o{ quiz_attempt               : "is played as"
+  quiz_attempt                  ||--o{ answer                     : "collects"
+  answer                        ||--o{ answer_selected_option     : "holds"
+  question                      ||--o{ question_option            : "offers"
+
+  quiz_specification_question   }o..|| question                   : "references (no FK)"
+  answer                        }o..|| question                   : "answers (no FK)"
+  answer_selected_option        }o..|| question_option            : "references (no FK)"
+
+  quiz_specification {
+    bigint id PK
+  }
+
+  quiz_specification_question {
+    bigint quiz_specification_id FK "owner"
+    int    position              "0-based order of the question in the quiz"
+    bigint question_id           "soft reference to question.id"
+  }
+
+  question {
+    bigint  id     PK
+    varchar type   "discriminator: SINGLE_PICK | MULTI_PICK"
+    varchar title  "not null"
+    varchar text   "not null, len 2000"
+  }
+
+  question_option {
+    bigint   id          PK
+    bigint   question_id FK "not null"
+    varchar  text        "not null, len 1000"
+    smallint state       "0 = INCORRECT, 1 = CORRECT"
+  }
+
+  quiz_session {
+    bigint  id                    PK
+    varchar public_id             UK "id used in URLs and by the API"
+    bigint  quiz_specification_id FK "not null"
+  }
+
+  quiz_attempt {
+    bigint  id              PK
+    varchar public_id       UK "id used in URLs and by the API"
+    bigint  quiz_session_id FK "not null"
+  }
+
+  answer {
+    bigint    id              PK
+    bigint    quiz_attempt_id FK "not null"
+    bigint    question_id     "soft reference to question.id"
+    timestamp submitted_at    "not null"
+  }
+
+  answer_selected_option {
+    bigint answer_id FK "owner"
+    bigint option_id    "soft reference to question_option.id"
+  }
+```
+
+| Table | Purpose |
+| ----- | ------- |
+| `quiz_specification` | The reusable definition of a quiz: which questions, in which order. Holds no state of a run. |
+| `quiz_specification_question` | Collection table of the specification; `position` fixes the question order. |
+| `question` | All question types in one table (`SINGLE_TABLE` inheritance); `type` is the discriminator. Subtypes add no columns today. |
+| `question_option` | The options of a question. `state` carries the correctness — it is stored as an explicit numeric code so further states can be added without reinterpreting existing rows. |
+| `quiz_session` | A quiz specification handed out to participants under a `public_id`. |
+| `quiz_attempt` | One participant's run through a session, addressed by its own `public_id`. |
+| `answer` | One submission for one question of an attempt, with its timestamp. |
+| `answer_selected_option` | The options selected in that submission. |
+
+**Two ids per session and attempt.** `quiz_session` and `quiz_attempt` carry a
+technical `id` and an externally visible `public_id`. Only the `public_id`
+appears in URLs and in the API, so the sequential primary keys are never
+exposed and cannot be enumerated by guessing.
+
+**Soft references.** Three references are plain `bigint` columns without a
+foreign key constraint: `quiz_specification_question.question_id`,
+`answer.question_id` and `answer_selected_option.option_id`. They are modelled
+as values, not as associations, which decouples an answered attempt from the
+question catalogue — but the database does not protect them, so deleting a
+question or an option leaves dangling references in past attempts, and nothing
+enforces that a submitted option actually belongs to the answered question.
+
+**Answers are append-only.** There is no uniqueness on
+(`quiz_attempt_id`, `question_id`); every submission inserts a new `answer` row.
+Re-answering a question therefore produces a second row rather than an update,
+and any evaluation over an attempt has to pick the relevant one (today the
+client never resubmits, so this is latent).
+
+**Adding a question type** normally costs no schema change — a new
+`@DiscriminatorValue` reuses `question` and `question_option`. It only does
+when the type needs its own data: the decision questions of REQ_4 carry two
+category labels per question, which the single `question` table does not hold
+yet.
+
 Runtime View 
 ============
 
