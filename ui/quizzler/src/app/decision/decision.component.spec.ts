@@ -9,7 +9,7 @@ import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 
 const QUESTION_ID = 11;
-const POSITIVE_CATEGORY = 'Not a refactoring';'Refactoring';
+const POSITIVE_CATEGORY = 'Not a refactoring';
 const NEGATIVE_CATEGORY = 'Refactoring';
 const availableOptions = [1, 2, 3, 4];
 /** The options of the positive category, as the evaluation delivers them. */
@@ -80,14 +80,14 @@ describe('DecisionComponent', () => {
   it('choose_when_every_option_is_mapped_then_submit_is_enabled', async () => {
     await setup();
 
-    mapAllFor(SOLUTION);
+    selectAllButOnlyForThesePositive(SOLUTION);
 
     expect(lastSubmitEnabled()).toBe(true);
     expect(selectedAnswer().toOptionIds()).toEqual(SOLUTION);
   })
   it('choose_when_the_category_of_an_option_is_changed_then_the_other_options_stay_untouched', async () => {
     await setup();
-    mapAllFor(SOLUTION);
+    selectAllButOnlyForThesePositive(SOLUTION);
 
     choose(1, 'NEGATIVE');
 
@@ -102,7 +102,7 @@ describe('DecisionComponent', () => {
 
   it('evaluate_when_every_decision_is_right_then_the_answer_is_correct', async () => {
     await setup();
-    mapAllFor(SOLUTION);
+    selectAllButOnlyForThesePositive(SOLUTION);
 
     await evaluateWith(SOLUTION);
 
@@ -115,7 +115,7 @@ describe('DecisionComponent', () => {
 
   it('evaluate_when_one_decision_is_wrong_then_the_whole_answer_is_incorrect', async () => {
     await setup();
-    mapAllFor(SOLUTION);
+    selectAllButOnlyForThesePositive(SOLUTION);
     const wrongSelection = 3;
 
     // option 3 belongs to the positive category as well, so its decision was wrong
@@ -144,7 +144,7 @@ describe('DecisionComponent', () => {
 
   it('evaluate_all_selections_are_correct', async () => {
     await setup();
-    mapAllFor(SOLUTION);
+    selectAllButOnlyForThesePositive(SOLUTION);
 
     await evaluateWith(SOLUTION);
 
@@ -190,12 +190,7 @@ describe('DecisionComponent', () => {
     fixture.detectChanges();
   }
 
-  /** Maps every option, putting the options of {@link SOLUTION} into the positive category. */
-  function mapAll(): void {
-    availableOptions.forEach(id => choose(id, SOLUTION.includes(id) ? 'POSITIVE' : 'NEGATIVE'));
-  }
-
-  function mapAllFor(solution: number[]): void {
+  function selectAllButOnlyForThesePositive(solution: number[]): void {
     availableOptions.forEach(id => choose(id, solution.includes(id) ? 'POSITIVE' : 'NEGATIVE'));
   }
 
@@ -210,10 +205,6 @@ describe('DecisionComponent', () => {
     return submitEnabledEmissions[submitEnabledEmissions.length - 1];
   }
 });
-
-function newFunction(): number {
-  return 3;
-}
 
 function questionServiceReturningOptions(): QuestionService {
   return {

@@ -101,7 +101,7 @@ describe('MultipickComponent', () => {
 
     await evaluateWith([2, 1]);
 
-    let correctOptionIds = [2, 1];
+    const correctOptionIds = [2, 1];
     correctOptionIds.forEach(id => {
       expect(optionContainer(id).classes['correct']).toBeTruthy();
       expect(optionContainer(id).classes['false']).toBeFalsy();
@@ -120,7 +120,7 @@ describe('MultipickComponent', () => {
 
     await evaluateWith([1, 3]);
 
-    let correctOptionIds = [1, 3];
+    const correctOptionIds = [1, 3];
     correctOptionIds.forEach(id => {
       expect(optionContainer(id).classes['correct']).toBeTruthy();
       expect(optionContainer(id).classes['false']).toBeFalsy();
