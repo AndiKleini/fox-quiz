@@ -34,8 +34,8 @@ describe('DecisionButtonComponent', () => {
 
   it('after_initialized_transforms_into_default_state', () => {
     expect(component.selectedDecision).toBeNull();
-    expect(button('NEGATIVE').textContent).toContain(LEFT_CATEGORY);
-    expect(button('POSITIVE').textContent).toContain(RIGHT_CATEGORY);
+    expect(button('POSITIVE').textContent).toContain(LEFT_CATEGORY);
+    expect(button('NEGATIVE').textContent).toContain(RIGHT_CATEGORY);
     // undecided - neither category is chosen, and both stay choosable
     expect(button('NEGATIVE').classList.contains('active')).toBe(false);
     expect(button('POSITIVE').classList.contains('active')).toBe(false);

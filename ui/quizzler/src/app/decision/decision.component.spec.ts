@@ -9,8 +9,8 @@ import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 
 const QUESTION_ID = 11;
-const POSITIVE_CATEGORY = 'Not a refactoring';
-const NEGATIVE_CATEGORY = 'Refactoring';
+const LEFT_CATEGORY = 'Refactoring'; 
+const RIGHT_CATEGORY = 'Not a refactoring';
 const availableOptions = [1, 2, 3, 4];
 /** The options of the positive category, as the evaluation delivers them. */
 const SOLUTION = [1, 2];
@@ -55,8 +55,8 @@ describe('DecisionComponent', () => {
     availableOptions.forEach(id => {
       expect(decisionButton(id, 'POSITIVE').classList.contains('active')).toBe(false);
       expect(decisionButton(id, 'NEGATIVE').classList.contains('active')).toBe(false);
-      expect(decisionButton(id, 'POSITIVE').textContent).toContain(POSITIVE_CATEGORY);
-      expect(decisionButton(id, 'NEGATIVE').textContent).toContain(NEGATIVE_CATEGORY);
+      expect(decisionButton(id, 'POSITIVE').textContent).toContain(LEFT_CATEGORY);
+      expect(decisionButton(id, 'NEGATIVE').textContent).toContain(RIGHT_CATEGORY);
       expect(optionContainer(id).classes['correct']).toBeFalsy();
       expect(optionContainer(id).classes['false']).toBeFalsy();
     });
@@ -212,8 +212,8 @@ function questionServiceReturningOptions(): QuestionService {
       QUESTION_ID,
       'Refactoring or Not?',
       'Decide for each of the following changes whether it is a refactoring.',
-      NEGATIVE_CATEGORY,
-      POSITIVE_CATEGORY,
+      LEFT_CATEGORY,
+      RIGHT_CATEGORY,
       [
         new QuestionOption(1, 'Option 1'),
         new QuestionOption(2, 'Option 2'),

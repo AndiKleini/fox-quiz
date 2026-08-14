@@ -1,20 +1,20 @@
 <div class="toggle-group" role="group" aria-label="Question type toggle">
   <button 
     [attr.data-testid]="optionId"
-    data-category="NEGATIVE"
-    type="button"
-    [disabled]= "isEvaluated"
-    [class.active]="selectedDecision === 'NEGATIVE'"
-    (click)="setCategory( optionId , 'NEGATIVE')">
-    {{ leftCategoryName }}
-  </button>
-  <button 
-    [attr.data-testid]="optionId"
     data-category="POSITIVE"
     type="button"
     [disabled]= "isEvaluated"
     [class.active]="selectedDecision === 'POSITIVE'"
     (click)="setCategory( optionId , 'POSITIVE' )">
+    {{ leftCategoryName }}
+  </button>
+  <button 
+    [attr.data-testid]="optionId"
+    data-category="NEGATIVE"
+    type="button"
+    [disabled]= "isEvaluated"
+    [class.active]="selectedDecision === 'NEGATIVE'"
+    (click)="setCategory( optionId , 'NEGATIVE')">
     {{ rightCategoryName }}
   </button>
 </div>
