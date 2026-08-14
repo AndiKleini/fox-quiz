@@ -3,7 +3,7 @@
         <div class="title">{{question.title}}</div>
         <div class="subtitle"> {{question.text}} </div>
         <div class="selection-hint">
-            Select {{ question.correctOptionCount }} of {{ question.options.length }} options
+            Wähle {{ question.correctOptionCount }} aus den {{ question.options.length }} Optionen
             <span class="selection-count">({{ selectedOptionCount() }} selected)</span>
         </div>
         @for (option of question.options; track option.id; let number = $index) {

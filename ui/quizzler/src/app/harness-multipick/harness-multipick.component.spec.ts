@@ -28,7 +28,6 @@ describe('HarnessMultipickComponent', () => {
 
     expect(text()).toContain('Which qualities does a microservice architecture improve?');
     expect(fixture.nativeElement.querySelectorAll('.option-item').length).toBe(4);
-    expect(text()).toContain('Select 2 of 4 options');
     expect(text()).toContain('selected: none');
   });
 

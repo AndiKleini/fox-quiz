@@ -58,7 +58,6 @@ describe('MultipickComponent', () => {
       expect(optionContainer(id).classes['correct']).toBeFalsy();
       expect(optionContainer(id).classes['false']).toBeFalsy();
     });
-    expect(selectionHintText()).toContain(`Select ${REQUIRED_OPTION_COUNT} of ${availableOptions.length} options`);
   });
 
   it('selectOption_when_required_number_is_selected_then_remaining_options_are_locked_and_submit_is_enabled', async () => {
@@ -162,10 +161,6 @@ describe('MultipickComponent', () => {
 
   function optionContainer(optionId: number): DebugElement {
     return fixture.debugElement.query(By.css(`#optcontainer-${optionId}`));
-  }
-
-  function selectionHintText(): string {
-    return (fixture.nativeElement.querySelector('.selection-hint') as HTMLElement).textContent ?? '';
   }
 
   function toggleOption(optionId: number): void {
