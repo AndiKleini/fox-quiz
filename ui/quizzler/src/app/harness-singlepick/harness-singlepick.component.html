@@ -1,0 +1,34 @@
+<div>
+    <quizzler-singlepick
+        [questionId]="questionId"
+        [correctAnswer]="correctAnswer()"
+        [selectedAnswer]="selectedAnswer"
+        [isCorrect]="isCorrect"
+        (isSubmitEnabled)="onSubmitEnabled($event)">
+    </quizzler-singlepick>
+
+    <br>
+
+    <label>
+        <input type="checkbox"
+            [checked]="correctAnswer() !== undefined"
+            (change)="toggleEvaluation(correctAnswer() === undefined)">
+        evaluated (locks the options and reveals the solution)
+    </label>
+
+    <div>selected: {{ selectedOptions() }}</div>
+
+    @if (correctAnswer()) {
+        <div>isCorrect: {{ isCorrect() }}</div>
+    }
+
+    <div>
+        @if (emittedEvents().length > 0) {
+            @for (event of emittedEvents(); track $index) {
+                <div>{{ event }}</div>
+            }
+        } @else {
+            nothing emitted yet
+        }
+    </div>
+</div>

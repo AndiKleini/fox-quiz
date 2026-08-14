@@ -5,6 +5,7 @@ import { NgClass } from '@angular/common';
 import { QuestionService } from '../services/questionservice';
 import { QuestionComponentBase } from '../question/questioncomponent';
 import { DecisionAnswer, DecisionCategory, QuestionAnswer } from '../entities/questionanswer';
+import { DecisionButtonComponent } from "../decision-button/decision-button.component";
 
 /** One of the two choices of a decision question: the internal category and its label. */
 interface Category {
@@ -15,7 +16,7 @@ interface Category {
 @Component({
   selector: 'quizzler-decision',
   standalone: true,
-  imports: [ NgClass ],
+  imports: [NgClass, DecisionButtonComponent ],
   templateUrl: './decision.component.html',
   styleUrl: './decision.component.css'
 })

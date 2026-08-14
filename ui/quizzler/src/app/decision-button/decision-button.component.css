@@ -1,0 +1,23 @@
+.toggle-group {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.toggle-group button {
+  border: none;
+  padding: 8px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.toggle-group button:not(:first-child) {
+  border-left: 1px solid #ccc;
+}
+
+.toggle-group button.active {
+  background: #2563eb;
+  color: white;
+}

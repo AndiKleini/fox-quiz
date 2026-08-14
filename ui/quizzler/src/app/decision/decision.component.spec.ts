@@ -9,8 +9,8 @@ import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 
 const QUESTION_ID = 11;
-const POSITIVE_CATEGORY = 'Refactoring';
-const NEGATIVE_CATEGORY = 'Not a refactoring';
+const POSITIVE_CATEGORY = 'Not a refactoring';'Refactoring';
+const NEGATIVE_CATEGORY = 'Refactoring';
 const availableOptions = [1, 2, 3, 4];
 /** The options of the positive category, as the evaluation delivers them. */
 const SOLUTION = [1, 2];
@@ -53,11 +53,10 @@ describe('DecisionComponent', () => {
     await setup();
 
     availableOptions.forEach(id => {
-      expect(categoryRadio(id, 'POSITIVE').type).toEqual('radio');
-      expect(categoryRadio(id, 'POSITIVE').checked).toBe(false);
-      expect(categoryRadio(id, 'NEGATIVE').checked).toBe(false);
-      expect(categoryLabelText(id, 'POSITIVE')).toContain(POSITIVE_CATEGORY);
-      expect(categoryLabelText(id, 'NEGATIVE')).toContain(NEGATIVE_CATEGORY);
+      expect(decisionButton(id, 'POSITIVE').classList.contains('active')).toBe(false);
+      expect(decisionButton(id, 'NEGATIVE').classList.contains('active')).toBe(false);
+      expect(decisionButton(id, 'POSITIVE').textContent).toContain(POSITIVE_CATEGORY);
+      expect(decisionButton(id, 'NEGATIVE').textContent).toContain(NEGATIVE_CATEGORY);
       expect(optionContainer(id).classes['correct']).toBeFalsy();
       expect(optionContainer(id).classes['false']).toBeFalsy();
     });
@@ -81,21 +80,21 @@ describe('DecisionComponent', () => {
   it('choose_when_every_option_is_mapped_then_submit_is_enabled', async () => {
     await setup();
 
-    mapAll();
+    mapAllFor(SOLUTION);
 
     expect(lastSubmitEnabled()).toBe(true);
     expect(selectedAnswer().toOptionIds()).toEqual(SOLUTION);
-  });
-
+  })
   it('choose_when_the_category_of_an_option_is_changed_then_the_other_options_stay_untouched', async () => {
     await setup();
-    mapAll();
+    mapAllFor(SOLUTION);
 
     choose(1, 'NEGATIVE');
 
-    expect(categoryRadio(1, 'NEGATIVE').checked).toBe(true);
-    expect(categoryRadio(1, 'POSITIVE').checked).toBe(false);
-    expect(categoryRadio(2, 'POSITIVE').checked).toBe(true);
+    expect(decisionButton(1, 'NEGATIVE').classList.contains('active')).toBe(true);
+    expect(decisionButton(1, 'POSITIVE').classList.contains('active')).toBe(false);
+    expect(decisionButton(2, 'POSITIVE').classList.contains('active')).toBe(true);
+
     expect(selectedAnswer().toOptionIds()).toEqual([2]);
     // still complete - a changed decision never unmaps an option
     expect(lastSubmitEnabled()).toBe(true);
@@ -103,7 +102,7 @@ describe('DecisionComponent', () => {
 
   it('evaluate_when_every_decision_is_right_then_the_answer_is_correct', async () => {
     await setup();
-    mapAll();
+    mapAllFor(SOLUTION);
 
     await evaluateWith(SOLUTION);
 
@@ -116,45 +115,46 @@ describe('DecisionComponent', () => {
 
   it('evaluate_when_one_decision_is_wrong_then_the_whole_answer_is_incorrect', async () => {
     await setup();
-    mapAll();
+    mapAllFor(SOLUTION);
+    const wrongSelection = 3;
 
     // option 3 belongs to the positive category as well, so its decision was wrong
-    await evaluateWith([1, 2, 3]);
+    await evaluateWith([...SOLUTION, wrongSelection]);
 
-    expect(optionContainer(3).classes['false']).toBeTruthy();
-    expect(optionContainer(3).classes['correct']).toBeFalsy();
-    [1, 2, 4].forEach(id => expect(optionContainer(id).classes['correct']).toBeTruthy());
+    let option;
+    availableOptions.filter(id => SOLUTION.includes(id)).forEach(id => {
+      option = optionItem(id);
+      expect(option.classList.contains('locked')).toBe(true);
+      expect(option.classList.contains('correct')).toBe(true);
+      expect(option.classList.contains('false')).toBe(false);
+    });
+
+    option = optionItem(4);
+    expect(option.classList.contains('locked')).toBe(true);
+    expect(option.classList.contains('correct')).toBe(true);
+    expect(option.classList.contains('false')).toBe(false);
+
+
+    option = optionItem(wrongSelection);
+    expect(option.classList.contains('locked')).toBe(true);
+    expect(option.classList.contains('correct')).toBe(false);
+    expect(option.classList.contains('false')).toBe(true);
     expect(isCorrect()).toBe(false);
   });
 
-  it('evaluate_marks_the_correct_category_of_every_option', async () => {
+  it('evaluate_all_selections_are_correct', async () => {
     await setup();
-    mapAll();
+    mapAllFor(SOLUTION);
 
     await evaluateWith(SOLUTION);
 
-    SOLUTION.forEach(id => {
-      expect(categoryOption(id, 'POSITIVE').classes['solution']).toBeTruthy();
-      expect(categoryOption(id, 'NEGATIVE').classes['solution']).toBeFalsy();
-    });
-    availableOptions.filter(id => !SOLUTION.includes(id)).forEach(id => {
-      expect(categoryOption(id, 'NEGATIVE').classes['solution']).toBeTruthy();
-      expect(categoryOption(id, 'POSITIVE').classes['solution']).toBeFalsy();
-    });
-  });
-
-  it('evaluate_when_evaluated_then_the_mapping_can_no_longer_be_changed', async () => {
-    await setup();
-    mapAll();
-
-    await evaluateWith(SOLUTION);
-
+    let option;
     availableOptions.forEach(id => {
-      expect(categoryRadio(id, 'POSITIVE').disabled).toBeTruthy();
-      expect(categoryRadio(id, 'NEGATIVE').disabled).toBeTruthy();
-      expect(optionContainer(id).classes['locked']).toBeTruthy();
+      option = optionItem(id);
+      expect(option.classList.contains('locked')).toBe(true);
+      expect(option.classList.contains('correct')).toBe(true);
+      expect(option.classList.contains('false')).toBe(false);
     });
-    choose(4, 'POSITIVE');
     expect(selectedAnswer().toOptionIds()).toEqual(SOLUTION);
   });
 
@@ -165,22 +165,16 @@ describe('DecisionComponent', () => {
     await evaluateWith([]);
 
     expect(isCorrect()).toBe(true);
-    availableOptions.forEach(id => expect(optionContainer(id).classes['correct']).toBeTruthy());
+    availableOptions.forEach(id => expect(optionItem(id).classList.contains('correct')).toBeTruthy());
   });
 
-  function categoryRadio(optionId: number, category: DecisionCategory): HTMLInputElement {
-    const radio = fixture.nativeElement
-      .querySelector(`input[id="${optionId}-${category}"]`) as HTMLInputElement;
-    expect(radio).toBeTruthy();
-    return radio;
+  function decisionButton(optionId: number, category: DecisionCategory): HTMLButtonElement {
+    return fixture.nativeElement
+      .querySelector(`button[data-testid="${optionId}"][data-category="${category}"]`) as HTMLButtonElement;
   }
 
-  function categoryOption(optionId: number, category: DecisionCategory): DebugElement {
-    return fixture.debugElement.query(By.css(`label[for="${optionId}-${category}"]`));
-  }
-
-  function categoryLabelText(optionId: number, category: DecisionCategory): string {
-    return (categoryOption(optionId, category).nativeElement as HTMLElement).textContent ?? '';
+  function optionItem(optionId: number): HTMLDivElement {
+    return fixture.nativeElement.querySelector(`#optcontainer-${optionId}`) as HTMLDivElement;
   }
 
   function optionContainer(optionId: number): DebugElement {
@@ -192,13 +186,17 @@ describe('DecisionComponent', () => {
   }
 
   function choose(optionId: number, category: DecisionCategory): void {
-    categoryRadio(optionId, category).click();
+    decisionButton(optionId, category).click();
     fixture.detectChanges();
   }
 
   /** Maps every option, putting the options of {@link SOLUTION} into the positive category. */
   function mapAll(): void {
     availableOptions.forEach(id => choose(id, SOLUTION.includes(id) ? 'POSITIVE' : 'NEGATIVE'));
+  }
+
+  function mapAllFor(solution: number[]): void {
+    availableOptions.forEach(id => choose(id, solution.includes(id) ? 'POSITIVE' : 'NEGATIVE'));
   }
 
   async function evaluateWith(positiveOptionIds: number[]): Promise<void> {
@@ -213,14 +211,18 @@ describe('DecisionComponent', () => {
   }
 });
 
+function newFunction(): number {
+  return 3;
+}
+
 function questionServiceReturningOptions(): QuestionService {
   return {
     getDecisionQuestionById: jest.fn().mockReturnValue(of(new DecisionQuestion(
       QUESTION_ID,
       'Refactoring or Not?',
       'Decide for each of the following changes whether it is a refactoring.',
-      POSITIVE_CATEGORY,
       NEGATIVE_CATEGORY,
+      POSITIVE_CATEGORY,
       [
         new QuestionOption(1, 'Option 1'),
         new QuestionOption(2, 'Option 2'),

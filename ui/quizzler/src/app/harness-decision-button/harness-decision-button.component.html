@@ -1,0 +1,26 @@
+<div>
+    <quizzler-decision-button
+        [optionId]="optionId"
+        [isEvaluated]="isEvaluated"
+        leftCategoryName="Strizzi"
+        rightCategoryName="Petzi"
+        (selectionChanged)="choose($event)">
+    </quizzler-decision-button>
+    
+    <br>
+
+    <label>
+        <input type="checkbox" [checked]="isEvaluated" (change)="isEvaluated = !isEvaluated">
+        evaluated (locks the button)
+    </label>
+
+    <div>
+        @if (lastSelection) {
+            last selection: option {{ lastSelection.optionId }} &rarr; {{ lastSelection.category }}
+        } @else {
+            nothing selected yet
+        }
+    </div>
+</div>
+
+
