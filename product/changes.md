@@ -16,3 +16,6 @@ Documents the necessary refactoring steps and changes.
 5. Integrate MultiPick Questions in frontend
 6. Refactor API to that single pick correct_option_id supports multiple options as well.
 7. Integrate MultiPock Questions in API
+
+## REQ_6
+
