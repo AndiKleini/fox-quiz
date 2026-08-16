@@ -5,5 +5,8 @@
 * Refactor the css styles similarities between Single and Multi Pick components.
 * Verify why the SeedDataInitializer maps type null to SINGLE_PICK (compare methdo private static QuestionType typeOf(QuestionDto dto) {...})
 * Make the unit tests more readable.
-* (done) Make the design of the decision questions nicer
 * Introduce Ids for the correct options in the JSON mapping
+* Adapt the naming of category parameters in decision question to POSITIVE and NEGATIVE.
+
+## Done 
+* (done) Make the design of the decision questions nicer
