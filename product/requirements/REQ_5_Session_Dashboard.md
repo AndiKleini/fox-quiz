@@ -34,6 +34,8 @@ Behavior:
 * An answer is correct exactly when the submitted selection equals the question's set of correct options. This is the same all-or-nothing rule the quiz itself applies (see [REQ_3](REQ_3_MultiPick_Questions.md) and [REQ_4](REQ_4_Decision_Questions.md)); a partially correct answer counts as incorrect.
 * The denominator for a question is the number of answers **submitted for that question**, not the number of attempts of the session. Attempts that never reached the question are not counted — otherwise every question but the first would be diluted by attempts still in progress.
 * At most one answer per attempt and question is counted. Should several answers for the same question exist within one attempt, the most recent one by submission timestamp is counted and the earlier ones are ignored.
+* The options are hidden behind an accordion button. When the button is clicked, the statistics to the options are displayed.
+
 
 *Per-option figures*
 

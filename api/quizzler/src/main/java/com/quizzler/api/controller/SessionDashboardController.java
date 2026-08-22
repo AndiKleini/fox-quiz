@@ -1,0 +1,42 @@
+package com.quizzler.api.controller;
+
+import com.quizzler.api.dto.DashboardQuestionPageDto;
+import com.quizzler.api.dto.SessionDashboardDto;
+import com.quizzler.api.service.SessionDashboardService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Read-only statistics of a session for the trainer dashboard (REQ_5).
+ *
+ * Every endpoint of this controller discloses the correct solution of the session's questions
+ * and must therefore never be reachable by a quizzer — the whole class is the surface REQ_8
+ * has to put behind trainer authentication.
+ */
+@RestController
+@RequestMapping("/session/{publicId}/dashboard")
+public class SessionDashboardController {
+
+    private final SessionDashboardService sessionDashboardService;
+
+    public SessionDashboardController(SessionDashboardService sessionDashboardService) {
+        this.sessionDashboardService = sessionDashboardService;
+    }
+
+    @GetMapping
+    public SessionDashboardDto getDashboard(@PathVariable String publicId) {
+        return sessionDashboardService.getDashboard(publicId);
+    }
+
+    /** One slice of the question list, for the endless scrolling of the dashboard. */
+    @GetMapping("/questions")
+    public DashboardQuestionPageDto getQuestions(
+            @PathVariable String publicId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + SessionDashboardService.DEFAULT_PAGE_SIZE) int size) {
+        return sessionDashboardService.getQuestions(publicId, page, size);
+    }
+}

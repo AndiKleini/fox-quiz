@@ -227,8 +227,8 @@ Classic layered Spring Boot application (controller → service → repository �
 
 ```mermaid
 flowchart TB
-  qc["controller/<br/>Question · QuizSession · QuizAttempt"]
-  qs["service/<br/>Question · Answer · QuizAttempt · QuizSession"]
+  qc["controller/<br/>Question · QuizSession · QuizAttempt · SessionDashboard"]
+  qs["service/<br/>Question · Answer · QuizAttempt · QuizSession · SessionDashboard"]
   qr["repository/ (Spring Data JPA)"]
   qd["domain/ (entities: Question, SinglePickQuestion, QuizSession, QuizAttempt, ...)"]
   qcfg["config/WebConfig (CORS)"]
@@ -243,11 +243,11 @@ flowchart TB
 
 | Component | Responsibility |
 | --------- | -------------- |
-| `controller/` | REST endpoints (questions, sessions, attempts). Maps to/from DTOs only. |
-| `service/` | Business logic; validates ownership and maps domain entities to DTOs. |
+| `controller/` | REST endpoints (questions, sessions, attempts, session dashboard). Maps to/from DTOs only. `SessionDashboardController` is the trainer-facing one and the surface REQ_8 has to protect. |
+| `service/` | Business logic; validates ownership and maps domain entities to DTOs. `SessionDashboardService` owns the counting rules of REQ_5 (latest answer per attempt, all-or-nothing correctness, per-option picks). |
 | `repository/` | `JpaRepository` interfaces over the domain entities. |
 | `domain/` | JPA entities; `Question` is abstract (JOINED inheritance) with `SinglePickQuestion`. |
-| `dto/` | Wire-format types; `SinglePickQuestionDto` deliberately omits `correctOptionId`. |
+| `dto/` | Wire-format types; `SinglePickQuestionDto` deliberately omits `correctOptionId`. The `Dashboard*` types are the exception: they carry the solution on purpose and are served only through the trainer dashboard. |
 | `config/` | `WebConfig` (CORS). |
 | `bootstrap/` | `SeedDataInitializer` — idempotent seed data on first startup. |
 
@@ -852,6 +852,16 @@ Design Decisions
     *Consequences.* The change is additive: the quiz-taking flow is untouched because the input defaults to absent, and the statistics are testable like any other input via `fixture.componentRef.setInput`. Because the member is declared on `QuestionComponentBase`, a new question type inherits it for free — only the template branch is per-type work, not the input declaration. Two costs are accepted. The contract now carries a member that is meaningful in only one of its two usage contexts, which widens `QuestionComponent` from "a question being answered" towards "a question being displayed"; if a third context appears, splitting the contract is the point to revisit. And because the attempt step binds contract members explicitly in each `@switch` branch rather than passing an input map, every container that renders questions has to bind `optionStats` in every branch — the dashboard container pays this once per question type, and a future move to `NgComponentOutlet` would remove it.
 
     *Open point.* The shape of the per-option figure is **not** settled by this ADR and must be reconciled with REQ_5 before implementation. The draft that motivated this decision assumed `{ correctCount, wrongCount, totalCount }` per option, whereas [REQ_5](../requirements/REQ_5_Session_Dashboard.md) specifies a pick count plus a correctness marker that is a property of the question definition rather than a count. The transport decided here is independent of that choice.
+
+- **ADR: the session dashboard is served as a summary resource plus a paged question resource, and its per-option figure on the wire is a pick count with a definition-level correctness marker.** *(accepted, 2026-08-22 — REQ_5)*
+
+    *Context.* [REQ_5](../requirements/REQ_5_Session_Dashboard.md) asks for statistics of a conducted session: two attempt figures, then every question of the session's specification with its correct/incorrect figures and the per-option pick figures — the question list loading incrementally while the trainer scrolls, in an order that stays stable across loads. The figures are not readable from a single table: an answer is correct only when its selection *equals* the question's set of correct options, at most one answer per attempt and question counts (the most recent one), and the denominator is the number of answers submitted for that question rather than the number of attempts. The dashboard also has to render for a session nobody has played yet, and it is the first read in this system that discloses the solution.
+
+    *Decision.* Two endpoints on `SessionDashboardController`, both `GET` and both read-only: `/session/{publicId}/dashboard` returns `startedAttempts`, `finishedAttempts` and `questionCount`; `/session/{publicId}/dashboard/questions?page=&size=` returns one slice of the list with the per-question figures and the per-option figures inline. The slice is cut from the specification's question id list — `page * size` into that list — so the order is the specification's and cannot drift between two loads; `size` defaults to 20 and is capped at 100. The aggregation runs in `SessionDashboardService` in Java over two queries per call, not in JPQL. On the wire the per-option figure is `{ optionId, text, correct, pickedCount }` and the question carries `answerCount`: **counts only**, with the share derived by the client, and `correct` stating whether picking the option is part of the solution rather than what any single answer did. This is also the shape the open point of the REQ_6 ADR above asks to reconcile with REQ_5. The three list states are derived from the same figures — `answerCount == 0` is unanswered, `incorrectCount > 0` is marked — instead of being transported as a fourth field.
+
+    *Alternatives.* **One unpaged dashboard payload** was rejected: it contradicts the incremental loading REQ_5 asks for and grows with the 40+ question iSAQB specification, every question carrying its full option list. **JPQL aggregate queries** were rejected because the two rules that matter — set equality against the correct options and "latest answer per attempt" — turn into awkward query strings and would scatter the counting rules that REQ_6's question detail has to reuse; the data volume of one training session does not justify that trade. **A rounded percentage or a fraction on the wire** was rejected because the client can divide: sending a share as well makes the payload carry a derived value that can disagree with its own inputs after rounding. **Loading the option figures only when the accordion opens** was rejected for the list view — it turns one scroll into n requests — although the per-question resource it implies is close to what REQ_6 will need.
+
+    *Consequences.* The trainer-facing surface is one controller class, so REQ_8 protects it by class or path in one place, and nothing quizzer-facing has to change. `SessionDashboardService` is the single home of the counting rules and is unit-testable without a database. Three costs are accepted. The client pays two requests to render the first screen. The summary counts finished attempts by grouping `(attempt, question)` pairs of the whole session in memory, which is bounded by attempts × questions and is the figure to revisit first if a session ever grows past a training group. And a question id in the specification that resolves to no question is skipped in the content while `totalElements` still counts it, so a page can be shorter than its size — the same tolerance `QuizAttemptService` already applies to a specification whose ids are soft references.
 
 Quality Requirements 
 ====================
