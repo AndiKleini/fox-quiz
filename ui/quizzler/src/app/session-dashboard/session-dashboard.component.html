@@ -1,0 +1,42 @@
+<div class="card">
+  <h2 class="title">Auswertung der Session</h2>
+
+  @if (isLoading()) {
+    <p class="message">Laden...</p>
+  } @else {
+    <ul class="figure-list">
+      <li class="figure-tile">
+        <span class="figure-value">{{ dashboard().startedAttempts }}</span>
+        <span class="figure-label">gestartete Versuche</span>
+      </li>
+      <li class="figure-tile">
+        <span class="figure-value">{{ dashboard().finishedAttempts }}</span>
+        <span class="figure-label">abgeschlossene Versuche</span>
+      </li>
+      <li class="figure-tile">
+        <span class="figure-value">{{ dashboard().questionCount }}</span>
+        <span class="figure-label">Fragen</span>
+      </li>
+    </ul>
+
+    @if (isWithoutAttempts()) {
+      <p class="message">Für diese Session wurde noch kein Versuch durchgeführt.</p>
+    }
+  }
+</div>
+
+<div class="card">
+  <h3 class="subtitle">Fragen</h3>
+
+  @for (question of questions(); track question.questionId) {
+    <quizzler-dashboard-question [question]="question" />
+  }
+
+  @if (!isListComplete()) {
+    <div #sentinel class="list-sentinel" aria-hidden="true"></div>
+  }
+
+  @if (isLoadingQuestions()) {
+    <p class="message">Weitere Fragen werden geladen...</p>
+  }
+</div>

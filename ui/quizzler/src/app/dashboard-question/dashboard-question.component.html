@@ -1,0 +1,45 @@
+<div class="question-item"
+     [class.question-marked]="question().isMarked"
+     [class.question-unanswered]="question().isUnanswered">
+
+  <button type="button" class="question-header" (click)="toggleOptions()"
+          [attr.aria-expanded]="isExpanded()">
+    <span class="question-position">{{ displayPosition() }}</span>
+
+    <span class="question-headline">
+      <span class="question-title">{{ question().title }}</span>
+      <span class="question-figures">
+        @if (question().isUnanswered) {
+          <span class="figure figure-unanswered">nicht beantwortet</span>
+        } @else {
+          <span class="figure figure-correct">{{ question().correctCount }} richtig</span>
+          <span class="figure-separator">·</span>
+          <span class="figure figure-false">{{ question().incorrectCount }} falsch</span>
+        }
+      </span>
+    </span>
+
+    <span class="question-type">{{ typeLabel() }}</span>
+    <span class="question-chevron" [class.question-chevron-open]="isExpanded()" aria-hidden="true">▾</span>
+  </button>
+
+  @if (isExpanded()) {
+    <ul class="option-list">
+      @for (option of question().options; track option.optionId) {
+        <li class="option-row">
+          <span class="option-text">{{ option.text }}</span>
+          <span class="option-state" [class.option-state-correct]="option.correct">
+            {{ option.correct ? 'richtig' : 'falsch' }}
+          </span>
+          <span class="option-share">
+            {{ question().pickedLabel }}: {{ option.pickedCount }} ({{ shareOf(option) }} %)
+          </span>
+          <span class="option-bar">
+            <span class="option-bar-fill" [class.option-bar-fill-correct]="option.correct"
+                  [style.width.%]="shareOf(option)"></span>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</div>

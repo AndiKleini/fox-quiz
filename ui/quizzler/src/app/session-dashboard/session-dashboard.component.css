@@ -1,0 +1,38 @@
+/* Dashboard page: the attempt figures on top, the incrementally loaded question list below.
+   Card, title and message styling come from the global styles.css. */
+.figure-list {
+    list-style: none;
+    margin: 0 0 var(--gap) 0;
+    padding: 0;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.figure-tile {
+    flex: 1;
+    min-width: 140px;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    text-align: center;
+}
+
+.figure-value {
+    display: block;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.figure-label {
+    display: block;
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+/* Trigger of the endless scrolling: an empty row below the last question. It needs a height,
+   otherwise it can never intersect the viewport. */
+.list-sentinel {
+    height: 1px;
+}
