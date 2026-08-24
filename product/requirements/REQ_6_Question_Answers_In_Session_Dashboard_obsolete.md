@@ -1,4 +1,4 @@
-# REQ_6 Question Answers in Session Dashboard
+# REQ_6 Question Answers in Session Dashboard (obsolete)
 
 This requirement is an improvement of the session dashboard ([REQ_5](REQ_5_Session_Dashboard.md)).
 It enriches the dashboard with a detail view per question that shows the correct solution together

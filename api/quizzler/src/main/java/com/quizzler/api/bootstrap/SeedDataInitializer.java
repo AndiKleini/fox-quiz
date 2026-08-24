@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -31,6 +32,7 @@ public class SeedDataInitializer implements CommandLineRunner {
 
     static final String SEED_SESSION_PUBLIC_ID = "11111111-2222-3333-4444-555555555555";
     static final String WORKSHOP_SESSION_PUBLIC_ID = "session-part-1";
+    static final String SEED_SESSION_NAME = "Beispiel-Session";
     static final String QUESTION_TITLE = "Question ES 1";
     static final String QUESTION_TEXT =
             "Which of the following qualities can most likely be improved by using a layered architecture?";
@@ -71,7 +73,10 @@ public class SeedDataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         // Seed existing default session if it doesn't exist
-        if (quizSessionRepository.findByPublicId(SEED_SESSION_PUBLIC_ID).isEmpty()) {
+        Optional<QuizSession> seedSession = quizSessionRepository.findByPublicId(SEED_SESSION_PUBLIC_ID);
+        if (seedSession.isPresent()) {
+            nameIfUnnamed(seedSession.get(), SEED_SESSION_NAME);
+        } else {
             long firstQuestionId = seedQuestion(OPTION_TEXTS);
             long secondQuestionId = seedQuestion(rotated(OPTION_TEXTS, 1));
             long thirdQuestionId = seedQuestion(rotated(OPTION_TEXTS, 2));
@@ -82,7 +87,8 @@ public class SeedDataInitializer implements CommandLineRunner {
                     new QuizSpecification(
                             List.of(firstQuestionId, secondQuestionId, thirdQuestionId, multiPickQuestionId)));
 
-            quizSessionRepository.save(new QuizSession(SEED_SESSION_PUBLIC_ID, specification));
+            quizSessionRepository.save(
+                    new QuizSession(SEED_SESSION_PUBLIC_ID, SEED_SESSION_NAME, specification));
         }
 
         // Seed workshop sessions
@@ -99,7 +105,10 @@ public class SeedDataInitializer implements CommandLineRunner {
                     inputStream, new TypeReference<List<SessionDto>>() {});
 
             for (SessionDto sessionDto : sessionDtos) {
-                if (quizSessionRepository.findByPublicId(sessionDto.sessionId).isPresent()) {
+                Optional<QuizSession> existing =
+                        quizSessionRepository.findByPublicId(sessionDto.sessionId);
+                if (existing.isPresent()) {
+                    nameIfUnnamed(existing.get(), sessionDto.name);
                     continue;
                 }
 
@@ -113,11 +122,25 @@ public class SeedDataInitializer implements CommandLineRunner {
                 // Create new specification and session
                 QuizSpecification specification = quizSpecificationRepository.save(
                         new QuizSpecification(questionIds));
-                quizSessionRepository.save(new QuizSession(sessionDto.sessionId, specification));
+                quizSessionRepository.save(
+                        new QuizSession(sessionDto.sessionId, sessionDto.name, specification));
             }
 
         } catch (IOException e) {
             throw new RuntimeException("Failed to load workshop questions", e);
+        }
+    }
+
+    /**
+     * Gives an already seeded session its name (REQ_7). The seeder is idempotent by public id,
+     * so a database seeded before the names existed would keep sessions without one — they
+     * would be listed under their public id forever. A name the trainer has set is never
+     * overwritten.
+     */
+    private void nameIfUnnamed(QuizSession session, String name) {
+        if (name != null && session.getName() == null) {
+            session.setName(name);
+            quizSessionRepository.save(session);
         }
     }
 
@@ -185,6 +208,8 @@ public class SeedDataInitializer implements CommandLineRunner {
 
     static class SessionDto {
         public String sessionId;
+        /** Human readable label of the session (REQ_7); optional. */
+        public String name;
         public List<QuestionDto> questions;
     }
 
