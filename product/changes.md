@@ -26,4 +26,4 @@ Documents the necessary refactoring steps and changes.
 ## REQ_7
 
 1. Create the api so that the ui can retrieve the session list. Implement capabilities for full text search and paging. Follow the ADR (*ADR: the session list of REQ_7 is served by its own trainer-facing controller and service over the existing session entity and repository, not by extending `QuizSessionController`.** *(accepted, 2026-08-24 — REQ_7)*)
-2. Create the UI for the REQ_7- The corresponding ng component should be named session-catalogue. It contains the list of session items as described in the REQ_7 and supports a search functionality with endless scrolling.
+2. Create the UI for the REQ_7- The corresponding ng component should be named session-catalogue. It contains the list of session items as described in the REQ_7 and supports a search functionality with endless scrolling. Create also proper test harness (the link to the session statistic can link to proper session statistic harness as well).

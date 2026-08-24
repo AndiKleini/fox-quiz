@@ -1,0 +1,24 @@
+<div class="harness-controls">
+  <button type="button" class="btn btn-secondary"
+          [disabled]="scenario() === 'filled'" (click)="showScenario('filled')">
+    Sessions vorhanden
+  </button>
+  <button type="button" class="btn btn-secondary"
+          [disabled]="scenario() === 'empty'" (click)="showScenario('empty')">
+    Keine Session vorhanden
+  </button>
+  <span class="harness-hint">
+    {{ sessionCount }} Sessions in Scheiben zu {{ pageSize }} - nach unten scrollen laedt nach,
+    die Suche filtert ueber alle
+  </span>
+</div>
+
+<!-- Two identical branches on purpose: switching the scenario destroys one branch and
+     creates the other, which re-mounts the list so that it loads the scenario's first slice
+     the way it does when the trainer opens the page. Keying a single instance via @for would
+     do the same, but Angular reports that as NG0956. -->
+@if (scenario() === 'filled') {
+  <quizzler-session-catalogue [statisticsRoute]="statisticsRoute" />
+} @else {
+  <quizzler-session-catalogue [statisticsRoute]="statisticsRoute" />
+}

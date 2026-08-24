@@ -1,0 +1,56 @@
+<div class="card">
+  <h2 class="title">Sessions</h2>
+
+  <label class="search">
+    <span class="search-label">Session suchen</span>
+    <input type="search" class="search-input" [value]="searchTerm()"
+           placeholder="Name oder Id"
+           (input)="search($any($event.target).value)" />
+  </label>
+
+  @if (isLoading()) {
+    <p class="message">Laden...</p>
+  } @else if (isWithoutMatch()) {
+    <p class="message">Keine Session gefunden für „{{ shownTerm() }}“.</p>
+  } @else if (isWithoutSessions()) {
+    <p class="message">Es gibt noch keine Session.</p>
+  } @else {
+    <ul class="session-list">
+      @for (session of sessions(); track session.publicId) {
+        <li class="session-item">
+          <button type="button" class="session-headline" (click)="openStatistics(session)">
+            <span class="session-label" [class.session-label-unnamed]="session.isUnnamed">
+              {{ session.label }}
+            </span>
+            <span class="session-meta">
+              <span class="session-id">{{ session.publicId }}</span>
+              <span class="session-separator">·</span>
+              <span class="session-questions">{{ session.questionCount }} Fragen</span>
+            </span>
+          </button>
+
+          <span class="session-actions">
+            <a class="btn btn-secondary" [href]="statisticsLinkOf(session)"
+               (click)="$event.preventDefault(); openStatistics(session)">
+              Statistik
+            </a>
+            <!-- The publish view is REQ_9 and does not exist yet. The control is shown as
+                 pending rather than linking to an address that does not answer. -->
+            <button type="button" class="btn btn-secondary" disabled
+                    title="Die Veröffentlichungsseite ist noch nicht verfügbar.">
+              Veröffentlichen
+            </button>
+          </span>
+        </li>
+      }
+    </ul>
+
+    @if (!isListComplete()) {
+      <div #sentinel class="list-sentinel" aria-hidden="true"></div>
+    }
+
+    @if (isLoadingMore()) {
+      <p class="message">Weitere Sessions werden geladen...</p>
+    }
+  }
+</div>

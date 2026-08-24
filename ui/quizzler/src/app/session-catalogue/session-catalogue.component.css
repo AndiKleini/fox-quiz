@@ -1,0 +1,89 @@
+/* Session list page: a search field above the incrementally loaded list of sessions.
+   Card, title, message and button styling come from the global styles.css. */
+.search {
+    display: block;
+    margin-bottom: var(--gap);
+}
+
+.search-label {
+    display: block;
+    font-size: 14px;
+    opacity: 0.8;
+    margin-bottom: 4px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+}
+
+.session-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.session-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 15px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius-sm);
+    background-color: white;
+}
+
+.session-headline {
+    flex: 1;
+    min-width: 200px;
+    display: block;
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.session-label {
+    display: block;
+    font-weight: 600;
+}
+
+/* A session listed under its public id for want of a name - readable, but marked as a label
+   that nobody chose. */
+.session-label-unnamed {
+    font-style: italic;
+    opacity: 0.85;
+}
+
+.session-meta {
+    display: block;
+    font-size: 14px;
+    opacity: 0.8;
+    margin-top: 2px;
+}
+
+.session-separator {
+    margin: 0 6px;
+    opacity: 0.5;
+}
+
+.session-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Trigger of the endless scrolling: an empty row below the last entry. It needs a height,
+   otherwise it can never intersect the viewport. */
+.list-sentinel {
+    height: 1px;
+}

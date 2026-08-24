@@ -9,11 +9,14 @@ import { HarnessSinglepickComponent } from './harness-singlepick/harness-singlep
 import { HarnessMultipickComponent } from './harness-multipick/harness-multipick.component';
 import { SessionDashboardComponent } from './session-dashboard/session-dashboard.component';
 import { HarnessSessionDashboardComponent } from './harness-session-dashboard/harness-session-dashboard.component';
+import { SessionCatalogueComponent } from './session-catalogue/session-catalogue.component';
+import { HarnessSessionCatalogueComponent } from './harness-session-catalogue/harness-session-catalogue.component';
 
 export const routes: Routes = [
     { path: 'quiz-session/:sessionId', component: QuizSessionComponent },
     { path: 'quiz-session/:sessionId/attempt/:attemptId', component: QuizAttemptStepFinalComponent },
     { path: 'quiz-session/:sessionId/attempt/:attemptId/question/:questionId', component: QuizAttemptStepComponent },
+    { path: 'session-catalogue', component: SessionCatalogueComponent },
     { path: 'dashboard/:sessionId', component: SessionDashboardComponent },
     { path: 'error', component: ErrorComponent },
     { path: '', redirectTo: 'error', pathMatch: 'full' },
@@ -21,5 +24,8 @@ export const routes: Routes = [
     { path: 'harness/decision', component: HarnessDecisionComponent },
     { path: 'harness/singlepick', component: HarnessSinglepickComponent },
     { path: 'harness/multipick', component: HarnessMultipickComponent },
-    { path: 'harness/dashboard', component: HarnessSessionDashboardComponent }
+    { path: 'harness/dashboard', component: HarnessSessionDashboardComponent },
+    // the catalogue harness links its statistics action here, so the path stays walkable
+    { path: 'harness/dashboard/:sessionId', component: HarnessSessionDashboardComponent },
+    { path: 'harness/session-catalogue', component: HarnessSessionCatalogueComponent }
 ];
