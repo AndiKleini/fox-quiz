@@ -203,6 +203,7 @@ public class SessionDashboardService {
                 question.getId(),
                 position,
                 question.getTitle(),
+                question.getText(),
                 question.getType(),
                 answers.size(),
                 correctCount,

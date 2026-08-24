@@ -23,6 +23,7 @@ export class DashboardQuestion {
         public questionId: number,
         public position: number,
         public title: string,
+        public text: string,
         public type: QuestionType,
         public answerCount: number,
         public correctCount: number,

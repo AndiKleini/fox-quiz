@@ -23,7 +23,8 @@ Behavior:
 *Question list*
 
 * The dashboard lists every question of the session's specification, in the order defined by the specification.
-* Each entry shows at least the question title and its type (SinglePick, MultiPick, Decision).
+* Each entry shows at least the question title, its id and its type (SinglePick, MultiPick, Decision).
+* The **id** of the question is displayed on the accordion button, next to the title, so that the trainer can name a question towards the attendees without opening it.
 * A question is **marked** when at least one submitted answer to it was incorrect — that is, when the question was *not* answered correctly by all quizzers who reached it. The mark is the trainer's entry point for "this topic needs repeating".
 * A question that no quizzer has reached yet is not marked; it is shown as unanswered and is visually distinguishable from both the marked and the unmarked state.
 * The list loads incrementally as the trainer scrolls (endless scrolling) rather than rendering all questions at once. The order stays stable across loads.
@@ -35,6 +36,7 @@ Behavior:
 * The denominator for a question is the number of answers **submitted for that question**, not the number of attempts of the session. Attempts that never reached the question are not counted — otherwise every question but the first would be diluted by attempts still in progress.
 * At most one answer per attempt and question is counted. Should several answers for the same question exist within one attempt, the most recent one by submission timestamp is counted and the earlier ones are ignored.
 * The options are hidden behind an accordion button. When the button is clicked, the statistics to the options are displayed.
+* The expanded entry additionally shows the **text** of the question, above the options. The text is only shown in the expanded state — the collapsed list stays scannable and is carried by title and id alone.
 
 
 *Per-option figures*
@@ -55,7 +57,9 @@ Acceptance Criteria:
 
 * The dashboard of a session displays the number of started and the number of finished attempts.
 * An attempt counts as finished if and only if every question of the session's specification has been answered in it, consistently with the finished flag reported for the attempt itself.
-* Every question of the session's specification is listed, in specification order, with its title and type.
+* Every question of the session's specification is listed, in specification order, with its title, its id and its type.
+* The id of a question is displayed on its accordion button, in the collapsed as well as in the expanded state.
+* Expanding a question displays the question text above the per-option figures; the collapsed question does not show the text.
 * A question to which at least one incorrect answer was submitted is marked; a question answered correctly by everyone who reached it is not marked.
 * A question that no quizzer has reached is shown as unanswered and is distinguishable from both a marked and an unmarked question.
 * The question list loads incrementally while scrolling and keeps a stable order across loads.

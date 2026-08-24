@@ -61,8 +61,9 @@ Acceptance Criteria:
 * Clearing the search term restores the full list.
 * A term matching no session produces an explicit empty result rather than an empty page.
 * Selecting a session navigates to the session dashboard of that session, addressed by its public id.
-* A session's public id is unchanged by anything on this page — renaming a session never invalidates an existing quiz link.
 * Every session created by the seed data has a name.
+* The entry for a session has a link to statistics page.
+* The entry for a session has a link to publish page (this page was not yet designed and is a future requirement).
 * The page is not reachable without trainer authentication ([REQ_8](REQ_8_Trainer_Access_Control.md)).
 
 ## Open points

@@ -54,6 +54,7 @@ interface DashboardQuestionResponse {
     questionId: number;
     position: number;
     title: string;
+    text: string;
     type: QuestionType;
     answerCount: number;
     correctCount: number;
@@ -75,6 +76,7 @@ function toDashboardQuestions(questions: DashboardQuestionResponse[] | undefined
         question.questionId,
         question.position,
         question.title,
+        question.text,
         question.type,
         question.answerCount,
         question.correctCount,

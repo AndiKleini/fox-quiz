@@ -39,13 +39,14 @@ describe('SessionDashboardService', () => {
   });
 
   it('getQuestions_requests_the_asked_for_page_and_maps_questions_and_options', () => {
-    let page: { content: { title: string; options: { text: string }[] }[] } | undefined;
+    let page: { content: { title: string; text: string; options: { text: string }[] }[] } | undefined;
 
     service.getQuestions(SESSION_ID, 2).subscribe(loaded => (page = loaded as never));
     httpMock.expectOne(`${apiBaseUrl}/session/${SESSION_ID}/dashboard/questions?page=2`).flush({
       page: 2, size: 20, totalElements: 41, last: true,
       content: [{
-        questionId: 7, position: 40, title: 'Schichtenarchitektur', type: 'SINGLE_PICK',
+        questionId: 7, position: 40, title: 'Schichtenarchitektur',
+        text: 'In welche Richtung darf eine Schicht zugreifen?', type: 'SINGLE_PICK',
         answerCount: 11, correctCount: 4, incorrectCount: 7,
         positiveCategory: null, negativeCategory: null,
         options: [{ optionId: 1, text: 'Nur nach unten', correct: true, pickedCount: 4 }]
@@ -53,7 +54,10 @@ describe('SessionDashboardService', () => {
     });
 
     expect(page).toMatchObject({ page: 2, size: 20, totalElements: 41, last: true });
-    expect(page!.content[0]).toMatchObject({ title: 'Schichtenarchitektur', answerCount: 11, incorrectCount: 7 });
+    expect(page!.content[0]).toMatchObject({
+      questionId: 7, title: 'Schichtenarchitektur',
+      text: 'In welche Richtung darf eine Schicht zugreifen?', answerCount: 11, incorrectCount: 7
+    });
     expect(page!.content[0].options[0]).toMatchObject({ text: 'Nur nach unten', correct: true, pickedCount: 4 });
   });
 

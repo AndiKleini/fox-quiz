@@ -81,6 +81,7 @@ function generatedQuestions(scenario: Scenario): DashboardQuestion[] {
       position + 1,
       position,
       `${titleOf(type)} ${position + 1}`,
+      `Fragetext der ${titleOf(type)} an Position ${position + 1}.`,
       type,
       answerCount,
       answerCount - incorrectCount,

@@ -17,6 +17,7 @@ public class DashboardQuestionDto {
     private final Long questionId;
     private final int position;
     private final String title;
+    private final String text;
     private final QuestionType type;
     private final int answerCount;
     private final int correctCount;
@@ -27,6 +28,7 @@ public class DashboardQuestionDto {
     public DashboardQuestionDto(Long questionId,
                                 int position,
                                 String title,
+                                String text,
                                 QuestionType type,
                                 int answerCount,
                                 int correctCount,
@@ -37,6 +39,7 @@ public class DashboardQuestionDto {
         this.questionId = questionId;
         this.position = position;
         this.title = title;
+        this.text = text;
         this.type = type;
         this.answerCount = answerCount;
         this.correctCount = correctCount;
@@ -57,6 +60,11 @@ public class DashboardQuestionDto {
 
     public String getTitle() {
         return title;
+    }
+
+    /** Wording of the question, displayed by the dashboard in the expanded state of an entry. */
+    public String getText() {
+        return text;
     }
 
     public QuestionType getType() {

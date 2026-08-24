@@ -142,13 +142,16 @@ public class SessionDashboardControllerTests {
                             .extracting(DashboardQuestionDto::getQuestionId,
                                     DashboardQuestionDto::getPosition,
                                     DashboardQuestionDto::getTitle,
+                                    DashboardQuestionDto::getText,
                                     DashboardQuestionDto::getType,
                                     DashboardQuestionDto::getAnswerCount,
                                     DashboardQuestionDto::getCorrectCount,
                                     DashboardQuestionDto::getIncorrectCount)
                             .containsExactly(
-                                    tuple(singlePickQuestionId, 0, "Single pick title", QuestionType.SINGLE_PICK, 2, 1, 1),
-                                    tuple(decisionQuestionId, 1, "Decision title", QuestionType.DECISION, 0, 0, 0));
+                                    tuple(singlePickQuestionId, 0, "Single pick title", "Single pick text",
+                                            QuestionType.SINGLE_PICK, 2, 1, 1),
+                                    tuple(decisionQuestionId, 1, "Decision title", "Decision text",
+                                            QuestionType.DECISION, 0, 0, 0));
 
                     DashboardQuestionDto singlePick = page.getContent().get(0);
                     assertThat(singlePick.getOptions())

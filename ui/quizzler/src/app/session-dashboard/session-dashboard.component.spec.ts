@@ -56,7 +56,7 @@ describe('SessionDashboardComponent', () => {
   });
 
   it('load_when_no_attempt_was_carried_out_then_the_questions_are_listed_with_zero_figures', () => {
-    const unanswered = new DashboardQuestion(1, 0, 'Erste Frage', 'SINGLE_PICK', 0, 0, 0,
+    const unanswered = new DashboardQuestion(1, 0, 'Erste Frage', 'Text der ersten Frage', 'SINGLE_PICK', 0, 0, 0,
       [new DashboardOption(1, 'Antwort', true, 0)]);
     setupWith(dashboardServiceReturning(
       new SessionDashboard(SESSION_ID, 0, 0, 1),
@@ -146,14 +146,15 @@ function dashboardServiceReturning(dashboard: SessionDashboard, ...pages: Dashbo
 
 function firstPage(): DashboardQuestionPage {
   return new DashboardQuestionPage(0, 2, 3, false, [
-    new DashboardQuestion(1, 0, 'Erste Frage', 'SINGLE_PICK', 11, 4, 7,
+    new DashboardQuestion(1, 0, 'Erste Frage', 'Text der ersten Frage', 'SINGLE_PICK', 11, 4, 7,
       [new DashboardOption(1, 'Antwort', true, 4)]),
-    new DashboardQuestion(2, 1, 'Zweite Frage', 'MULTI_PICK', 11, 11, 0, [])
+    new DashboardQuestion(2, 1, 'Zweite Frage', 'Text der zweiten Frage', 'MULTI_PICK', 11, 11, 0, [])
   ]);
 }
 
 function lastPage(): DashboardQuestionPage {
   return new DashboardQuestionPage(1, 2, 3, true, [
-    new DashboardQuestion(3, 2, 'Dritte Frage', 'DECISION', 0, 0, 0, [], 'ist betroffen', 'ist nicht betroffen')
+    new DashboardQuestion(3, 2, 'Dritte Frage', 'Text der dritten Frage', 'DECISION', 0, 0, 0, [],
+      'ist betroffen', 'ist nicht betroffen')
   ]);
 }

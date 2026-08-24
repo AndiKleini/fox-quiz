@@ -21,4 +21,5 @@ Documents the necessary refactoring steps and changes.
 
 1. Add Get endpoint for session dashboard 
 2. Create web control that displays the session data 
+3. Deliver the question text with the dashboard question data and render question id and question text in the question accordion.
 

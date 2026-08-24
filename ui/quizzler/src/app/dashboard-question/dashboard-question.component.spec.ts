@@ -42,6 +42,31 @@ describe('DashboardQuestionComponent', () => {
     expect(text()).toContain('Mehrfachauswahl');
   });
 
+  it('render_shows_the_id_of_the_question_on_the_accordion_button', () => {
+    show(question({ questionId: 815 }));
+
+    // the trainer names the question towards the attendees without opening it
+    expect(element('.question-header')!.textContent).toContain('815');
+  });
+
+  it('the_question_text_is_hidden_until_the_accordion_is_opened', () => {
+    show(question({ text: 'In welche Richtung darf eine Schicht zugreifen?' }));
+
+    expect(element('.question-text')).toBeFalsy();
+
+    open();
+
+    expect(element('.question-text')!.textContent)
+      .toContain('In welche Richtung darf eine Schicht zugreifen?');
+  });
+
+  it('the_id_stays_visible_while_the_accordion_is_open', () => {
+    show(question({ questionId: 815 }));
+    open();
+
+    expect(element('.question-header')!.textContent).toContain('815');
+  });
+
   it('options_are_hidden_until_the_accordion_is_opened', () => {
     show(question({}));
 
@@ -118,7 +143,8 @@ describe('DashboardQuestionComponent', () => {
 });
 
 function question(overrides: Partial<{
-  questionId: number; position: number; title: string; type: 'SINGLE_PICK' | 'MULTI_PICK' | 'DECISION';
+  questionId: number; position: number; title: string; text: string;
+  type: 'SINGLE_PICK' | 'MULTI_PICK' | 'DECISION';
   answerCount: number; correctCount: number; incorrectCount: number;
   options: DashboardOption[]; positiveCategory: string; negativeCategory: string;
 }>): DashboardQuestion {
@@ -126,6 +152,7 @@ function question(overrides: Partial<{
     overrides.questionId ?? 42,
     overrides.position ?? 0,
     overrides.title ?? 'Schichtenarchitektur',
+    overrides.text ?? 'In welche Richtung darf eine Schicht zugreifen?',
     overrides.type ?? 'SINGLE_PICK',
     overrides.answerCount ?? 11,
     overrides.correctCount ?? 4,

@@ -117,6 +117,21 @@ class SessionDashboardServiceTests {
     }
 
     @Test
+    void getQuestions_identifies_a_question_by_id_title_and_text() {
+        QuizSession session = session(FIRST_QUESTION_ID);
+        expectSession(session);
+        expectQuestions(List.of(FIRST_QUESTION_ID), singlePickQuestion(FIRST_QUESTION_ID));
+        expectNoAnswers(session, List.of(FIRST_QUESTION_ID));
+
+        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+
+        // the trainer names a question by its id and reads its wording once the entry is expanded
+        assertThat(statistics.getQuestionId()).isEqualTo(FIRST_QUESTION_ID);
+        assertThat(statistics.getTitle()).isEqualTo("Question " + FIRST_QUESTION_ID);
+        assertThat(statistics.getText()).isEqualTo("Text of question " + FIRST_QUESTION_ID);
+    }
+
+    @Test
     void getQuestions_returns_the_slice_in_specification_order_with_its_positions() {
         QuizSession session = session(THIRD_QUESTION_ID, FIRST_QUESTION_ID, SECOND_QUESTION_ID);
         expectSession(session);

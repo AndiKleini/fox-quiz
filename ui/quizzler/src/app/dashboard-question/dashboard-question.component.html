@@ -7,7 +7,10 @@
     <span class="question-position">{{ displayPosition() }}</span>
 
     <span class="question-headline">
-      <span class="question-title">{{ question().title }}</span>
+      <span class="question-title">
+        {{ question().title }}
+        <span class="question-id">#{{ question().questionId }}</span>
+      </span>
       <span class="question-figures">
         @if (question().isUnanswered) {
           <span class="figure figure-unanswered">nicht beantwortet</span>
@@ -24,6 +27,8 @@
   </button>
 
   @if (isExpanded()) {
+    <p class="question-text">{{ question().text }}</p>
+
     <ul class="option-list">
       @for (option of question().options; track option.optionId) {
         <li class="option-row">
