@@ -167,11 +167,21 @@ describe('SessionCatalogueComponent', () => {
     expect(component.statisticsLinkOf(component.sessions()[0])).toBe('/harness/dashboard/isaqb-all');
   });
 
-  it('publish_is_shown_as_not_yet_available_while_REQ_9_is_missing', () => {
+  it('select_navigates_to_the_invitation_of_the_session_by_public_id', () => {
     setupWith(catalogueReturning(firstPage()));
 
-    const publish = element<HTMLButtonElement>('.session-actions button');
-    expect(publish!.disabled).toBe(true);
+    component.openInvite(component.sessions()[0]);
+
+    expect(mockRouter.navigateByUrl).toHaveBeenCalledWith('/session-start-invite/isaqb-all');
+  });
+
+  it('every_entry_offers_the_statistics_and_the_invitation_side_by_side', () => {
+    setupWith(catalogueReturning(firstPage()));
+
+    const actions = fixture.nativeElement.querySelectorAll('.session-item .session-actions a');
+    expect(actions).toHaveLength(4);
+    expect((actions[0] as HTMLAnchorElement).getAttribute('href')).toBe('/dashboard/isaqb-all');
+    expect((actions[1] as HTMLAnchorElement).getAttribute('href')).toBe('/session-start-invite/isaqb-all');
     expect(text()).toContain('Veröffentlichen');
   });
 

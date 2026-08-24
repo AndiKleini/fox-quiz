@@ -1,0 +1,27 @@
+<div class="harness-controls">
+  <button type="button" class="btn btn-secondary"
+          [disabled]="scenario() === 'named'" (click)="showScenario('named')">
+    Session mit Namen
+  </button>
+  <button type="button" class="btn btn-secondary"
+          [disabled]="scenario() === 'unnamed'" (click)="showScenario('unnamed')">
+    Session ohne Namen
+  </button>
+  <button type="button" class="btn btn-secondary"
+          [disabled]="scenario() === 'without-questions'" (click)="showScenario('without-questions')">
+    Session ohne Fragen
+  </button>
+  <span class="harness-hint">
+    Der Code zeigt auf die Startseite dieser Anwendung - er ist scanbar
+  </span>
+</div>
+
+<!-- Two identical branches on purpose: switching the scenario destroys one branch and
+     creates the other, which re-mounts the invitation so that it loads the scenario's
+     session the way it does when the trainer opens the page. Keying a single instance via
+     @for would do the same, but Angular reports that as NG0956. -->
+@if (scenario() === 'named') {
+  <quizzler-session-start-invite />
+} @else {
+  <quizzler-session-start-invite />
+}

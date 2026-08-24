@@ -34,12 +34,10 @@
                (click)="$event.preventDefault(); openStatistics(session)">
               Statistik
             </a>
-            <!-- The publish view is REQ_9 and does not exist yet. The control is shown as
-                 pending rather than linking to an address that does not answer. -->
-            <button type="button" class="btn btn-secondary" disabled
-                    title="Die Veröffentlichungsseite ist noch nicht verfügbar.">
+            <a class="btn btn-secondary" [href]="inviteLinkOf(session)"
+               (click)="$event.preventDefault(); openInvite(session)">
               Veröffentlichen
-            </button>
+            </a>
           </span>
         </li>
       }

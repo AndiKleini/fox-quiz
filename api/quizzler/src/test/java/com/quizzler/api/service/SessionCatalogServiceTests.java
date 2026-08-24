@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.quizzler.api.domain.QuizSession;
@@ -138,6 +139,38 @@ class SessionCatalogServiceTests {
 
         assertThat(requestedPageable().getPageSize()).isEqualTo(SessionCatalogService.MAX_PAGE_SIZE);
         assertThat(page.getSize()).isEqualTo(SessionCatalogService.MAX_PAGE_SIZE);
+    }
+
+    @Test
+    void getSession_returns_the_label_and_the_question_count_of_the_session() {
+        Mockito.when(quizSessionRepository.findByPublicId("isaqb-pool"))
+                .thenReturn(Optional.of(session(1L, "isaqb-pool", "iSAQB Pool")));
+        expectQuestionCounts(questionCount(1L, 45));
+
+        SessionListItemDto invitation = sessionCatalogService.getSession("isaqb-pool");
+
+        assertThat(invitation.getPublicId()).isEqualTo("isaqb-pool");
+        assertThat(invitation.getName()).isEqualTo("iSAQB Pool");
+        assertThat(invitation.getQuestionCount()).isEqualTo(45);
+    }
+
+    @Test
+    void getSession_when_the_session_has_no_questions_then_the_count_is_zero() {
+        Mockito.when(quizSessionRepository.findByPublicId("leer"))
+                .thenReturn(Optional.of(session(1L, "leer", "Leere Session")));
+        expectQuestionCounts();
+
+        // the invitation has to be able to warn about a session nobody could answer
+        assertThat(sessionCatalogService.getSession("leer").getQuestionCount()).isZero();
+    }
+
+    @Test
+    void getSession_when_the_session_does_not_exist_throws_404() {
+        Mockito.when(quizSessionRepository.findByPublicId("gibtesnicht")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> sessionCatalogService.getSession("gibtesnicht"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
     @Test

@@ -223,6 +223,49 @@ public class SessionCatalogControllerTests {
     }
 
     @Test
+    void getInvitation_returns_the_label_and_the_question_count_of_the_session() {
+        session("isaqb-pool", "iSAQB Pool", 3);
+
+        webTestClient.get().uri("/session/{publicId}/invitation", "isaqb-pool").exchange()
+                .expectStatus().isOk()
+                .expectBody(SessionListItemDto.class)
+                .value(invitation -> {
+                    assertThat(invitation.getPublicId()).isEqualTo("isaqb-pool");
+                    assertThat(invitation.getName()).isEqualTo("iSAQB Pool");
+                    assertThat(invitation.getQuestionCount()).isEqualTo(3);
+                });
+    }
+
+    @Test
+    void getInvitation_of_a_session_without_a_name_carries_no_name() {
+        session("isaqb-pool", null, 1);
+
+        webTestClient.get().uri("/session/{publicId}/invitation", "isaqb-pool").exchange()
+                .expectStatus().isOk()
+                .expectBody(SessionListItemDto.class)
+                .value(invitation -> assertThat(invitation.getName()).isNull());
+    }
+
+    @Test
+    void getInvitation_of_an_unknown_session_is_not_found() {
+        webTestClient.get().uri("/session/{publicId}/invitation", "gibtesnicht").exchange()
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void getInvitation_does_not_collide_with_the_quizzer_session_endpoint() {
+        // NOte: The necessity of this test will disappear once the session catalogue and
+        // the sessions are modelled as separate entities
+        session("isaqb-pool", "iSAQB Pool", 1);
+
+        // GET /session/{publicId} stays the quizzer's and keeps its own payload
+        webTestClient.get().uri("/session/{publicId}", "isaqb-pool").exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.publicId").isEqualTo("isaqb-pool")
+                .jsonPath("$.name").doesNotExist();
+    }
+
+    @Test
     void getSessions_when_the_page_is_negative_then_it_is_rejected() {
         webTestClient.get().uri(SESSIONS_URI + "?page=-1").exchange()
                 .expectStatus().isEqualTo(HttpStatus.BAD_REQUEST);

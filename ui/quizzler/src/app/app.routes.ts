@@ -11,12 +11,15 @@ import { SessionDashboardComponent } from './session-dashboard/session-dashboard
 import { HarnessSessionDashboardComponent } from './harness-session-dashboard/harness-session-dashboard.component';
 import { SessionCatalogueComponent } from './session-catalogue/session-catalogue.component';
 import { HarnessSessionCatalogueComponent } from './harness-session-catalogue/harness-session-catalogue.component';
+import { SessionStartInviteComponent } from './session-start-invite/session-start-invite.component';
+import { HarnessSessionStartInviteComponent } from './harness-session-start-invite/harness-session-start-invite.component';
 
 export const routes: Routes = [
     { path: 'quiz-session/:sessionId', component: QuizSessionComponent },
     { path: 'quiz-session/:sessionId/attempt/:attemptId', component: QuizAttemptStepFinalComponent },
     { path: 'quiz-session/:sessionId/attempt/:attemptId/question/:questionId', component: QuizAttemptStepComponent },
     { path: 'session-catalogue', component: SessionCatalogueComponent },
+    { path: 'session-start-invite/:sessionId', component: SessionStartInviteComponent },
     { path: 'dashboard/:sessionId', component: SessionDashboardComponent },
     { path: 'error', component: ErrorComponent },
     { path: '', redirectTo: 'error', pathMatch: 'full' },
@@ -27,5 +30,8 @@ export const routes: Routes = [
     { path: 'harness/dashboard', component: HarnessSessionDashboardComponent },
     // the catalogue harness links its statistics action here, so the path stays walkable
     { path: 'harness/dashboard/:sessionId', component: HarnessSessionDashboardComponent },
-    { path: 'harness/session-catalogue', component: HarnessSessionCatalogueComponent }
+    { path: 'harness/session-catalogue', component: HarnessSessionCatalogueComponent },
+    { path: 'harness/session-start-invite', component: HarnessSessionStartInviteComponent },
+    // the catalogue harness links its invite action here, so the path stays walkable
+    { path: 'harness/session-start-invite/:sessionId', component: HarnessSessionStartInviteComponent }
 ];

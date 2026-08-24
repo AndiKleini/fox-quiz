@@ -51,6 +51,9 @@ export class HarnessSessionCatalogueComponent {
   /** The statistics link leads to the dashboard harness, so the whole path is walkable. */
   public statisticsRoute = '/harness/dashboard';
 
+  /** The invitation link leads to the invitation harness, for the same reason. */
+  public inviteRoute = '/harness/session-start-invite';
+
   /**
    * Switching the scenario re-mounts the list, because it loads its first slice once on
    * initialisation - exactly as it does when the trainer opens the page.

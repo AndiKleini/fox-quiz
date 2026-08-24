@@ -18,7 +18,7 @@
      the way it does when the trainer opens the page. Keying a single instance via @for would
      do the same, but Angular reports that as NG0956. -->
 @if (scenario() === 'filled') {
-  <quizzler-session-catalogue [statisticsRoute]="statisticsRoute" />
+  <quizzler-session-catalogue [statisticsRoute]="statisticsRoute" [inviteRoute]="inviteRoute" />
 } @else {
-  <quizzler-session-catalogue [statisticsRoute]="statisticsRoute" />
+  <quizzler-session-catalogue [statisticsRoute]="statisticsRoute" [inviteRoute]="inviteRoute" />
 }

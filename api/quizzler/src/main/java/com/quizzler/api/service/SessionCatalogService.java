@@ -90,6 +90,21 @@ public class SessionCatalogService {
     }
 
     /**
+     * The one session a trainer is about to publish (REQ_9): its label and how many questions
+     * it holds. A session that does not exist is a 404 rather than an empty invitation.
+     */
+    @Transactional(readOnly = true)
+    public SessionListItemDto getSession(String publicId) {
+        QuizSession session = quizSessionRepository.findByPublicId(publicId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Session " + publicId + " not found"));
+        return new SessionListItemDto(
+                session.getPublicId(),
+                session.getName(),
+                questionCountsOf(List.of(session)).getOrDefault(session.getId(), 0));
+    }
+
+    /**
      * The words of a search term. Surrounding and repeated whitespace is not significant, so
      * a term of only whitespace is an empty term and matches every session.
      */

@@ -45,6 +45,9 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
    */
   public statisticsRoute = input('/dashboard');
 
+  /** Where the invitation link of an entry points - the publish view of REQ_9. */
+  public inviteRoute = input('/session-start-invite');
+
   public sessions = signal<SessionListItem[]>([]);
   public searchTerm = signal('');
   /** The term the currently shown result belongs to - what an empty result has to name. */
@@ -131,6 +134,15 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
 
   public openStatistics(session: SessionListItem): void {
     this.router.navigateByUrl(this.statisticsLinkOf(session));
+  }
+
+  /** The address of the session's invitation - by public id, never by name. */
+  public inviteLinkOf(session: SessionListItem): string {
+    return `${this.inviteRoute()}/${session.publicId}`;
+  }
+
+  public openInvite(session: SessionListItem): void {
+    this.router.navigateByUrl(this.inviteLinkOf(session));
   }
 
   /**

@@ -1,0 +1,42 @@
+/* Invitation page: shown on a beamer in front of the room, so the code is the page.
+   Card, title, message and button styling come from the global styles.css. */
+.invite {
+    text-align: center;
+}
+
+/* The code has to stay square and scannable from the back row. It grows with the viewport
+   but stops before it needs scrolling on a projector in 4:3. */
+.qr {
+    width: min(60vh, 100%, 520px);
+    aspect-ratio: 1 / 1;
+    margin: var(--gap) auto;
+    background-color: white;
+}
+
+.qr :is(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.invite-hint {
+    margin: 0 0 6px 0;
+    opacity: 0.8;
+}
+
+.invite-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 var(--gap) 0;
+}
+
+/* Selectable on purpose: where the clipboard is unavailable this is the fallback. */
+.invite-url {
+    font-family: monospace;
+    font-size: 18px;
+    word-break: break-all;
+    user-select: all;
+}

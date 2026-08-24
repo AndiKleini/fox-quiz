@@ -1,0 +1,35 @@
+<div class="card invite">
+  <h2 class="title">{{ label() }}</h2>
+
+  @if (isWithoutQuestions()) {
+    <p class="message message-error">
+      Diese Session enthält keine Fragen - der Link führt zu keinem Versuch.
+    </p>
+  }
+
+  <!-- The code carries the address of the session's start page. It is rendered as inline svg
+       so that it stays sharp at any projector size. -->
+  <div class="qr" [innerHTML]="qrCode()"></div>
+
+  <p class="invite-hint">Diesen Code scannen oder den Link öffnen:</p>
+
+  <p class="invite-link">
+    <span class="invite-url">{{ startUrl() }}</span>
+    <button type="button" class="btn btn-secondary" (click)="copyLink()">Link kopieren</button>
+  </p>
+
+  @switch (copyState()) {
+    @case ('copied') {
+      <p class="message message-correct">Link in die Zwischenablage kopiert.</p>
+    }
+    @case ('unavailable') {
+      <p class="message message-error">
+        Kopieren ist in diesem Browser nicht möglich - der Link kann oben markiert werden.
+      </p>
+    }
+  }
+
+  <button type="button" class="btn btn-secondary" (click)="backToCatalogue()">
+    Zurück zur Übersicht
+  </button>
+</div>

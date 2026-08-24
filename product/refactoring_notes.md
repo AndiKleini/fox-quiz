@@ -10,6 +10,7 @@
 * Make the modelling of the decision questions more explicit. It is problematic that the state cannot distinguished between wrong category was selected and unselected. I fear that this could be difficult to understand.
 * The calculation of the number of finished attempts is too complicated and expensive. Once an attempt is completed we should store this explicitly to the entity.
 * Add debounce time for search requests.
+* Make session catalogue as a dedicates entity so that the controllers quizSession and SessionCatalogue cannot interfere.
 
 ## Done 
 * (done) Make the design of the decision questions nicer

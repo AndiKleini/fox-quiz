@@ -34,6 +34,12 @@ describe('HarnessSessionCatalogueComponent', () => {
     expect(statistics!.getAttribute('href')).toContain('/harness/dashboard/');
   });
 
+  it('the_invitation_link_leads_to_the_invitation_harness', () => {
+    const invite = fixture.nativeElement.querySelectorAll('.session-actions a')[1] as HTMLAnchorElement;
+
+    expect(invite.getAttribute('href')).toContain('/harness/session-start-invite/');
+  });
+
   it('searching_filters_the_generated_sessions_over_all_slices', () => {
     catalogue().search('isaqb');
     fixture.detectChanges();
