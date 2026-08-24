@@ -1,10 +1,11 @@
 # REQ_8 Trainer Access Control
 
 The session dashboard ([REQ_5](REQ_5_Session_Dashboard.md)), the question detail view
-([REQ_6](REQ_6_Question_Answers_In_Session_Dashboard.md)) and the session management page
-([REQ_7](REQ_7_Manage_Session.md)) all disclose information that must not reach a quizzer: the
-correct solution of every question, and the list of all sessions and thereby all quiz links. They
-introduce the first distinction between two kinds of user this system has ever had.
+([REQ_6](REQ_6_Question_Answers_In_Session_Dashboard.md)) and the session list page
+([REQ_7](REQ_7_Find_And_Navigate_To_Statistics_Session.md)) all disclose information that must not
+reach a quizzer: the correct solution of every question, and the list of all sessions and thereby
+all quiz links. They introduce the first distinction between two kinds of user this system has ever
+had.
 
 This requirement establishes that distinction. It is a **dependency** of REQ_5, REQ_6 and REQ_7 —
 none of them can be released to a publicly reachable deployment without it.
