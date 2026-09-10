@@ -3,12 +3,12 @@ package com.quizzler.api.bootstrap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.quizzler.api.domain.QuizSession;
-import com.quizzler.api.repository.AnswerRepository;
-import com.quizzler.api.repository.QuestionRepository;
-import com.quizzler.api.repository.QuizAttemptRepository;
-import com.quizzler.api.repository.QuizSessionRepository;
-import com.quizzler.api.repository.QuizSpecificationRepository;
+import com.quizzler.api.questions.repository.QuestionRepository;
+import com.quizzler.api.session.domain.QuizSession;
+import com.quizzler.api.session.repository.AnswerRepository;
+import com.quizzler.api.session.repository.QuizAttemptRepository;
+import com.quizzler.api.session.repository.QuizSessionRepository;
+import com.quizzler.api.session.repository.QuizSpecificationRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
