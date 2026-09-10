@@ -686,28 +686,77 @@ Cross-cutting Concepts
 **Basic Architecture**
 
 Follows the principle of clean architecture.
-Having separate packages for entities representing the core business logic.
+Having separate packages for bounded contexts representing the core business logic.
 Implementing concrete use cases in separate packages.
 The direction of dependency is use cases -> entities.
 
-**Domain Model**
+**Bounded Contexts**
 
-***Core domains***
+`quizzler-api` is divided into two bounded contexts, **questions** and **session** (see the corresponding ADR in *Design Decisions*). Each context owns its model, its tables and its ubiquitous language. A term means exactly what its context defines for it.
 
-***Domain question-bank*** 
-The quiz domain is our code domain. It provides the questions and answers.
-It contains following list of entities:
-- question (can be a single pick, multiple pick or decision question, has one solution)
-- evaluation (evaluates the provided answers of a question)
-- solution (provides the solution to the question, solves one question)
+```mermaid
+flowchart LR
+  subgraph q["Bounded context: questions (upstream)"]
+    direction TB
+    qm["Question (SinglePick · MultiPick · Decision)<br/>QuestionOption · OptionState · QuestionType"]
+  end
 
-***Domain quiz***
-The quiz-run domain supports quizz runs by connection quizz, moderator and participants to a run.
-It contains following entities:
-- quizz (a quizz contains a collection of questions )
-- quizzrun (represents a run of a quizz
-- moderator
-- participant
+  subgraph s["Bounded context: session (downstream)"]
+    direction TB
+    sm["QuizSpecification · QuizSession<br/>QuizAttempt · Answer"]
+  end
+
+  s -->|"references questions and options by id only<br/>reads question data and solution"| q
+
+  classDef ctx fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
+  class qm,sm ctx;
+```
+
+***Bounded context questions***
+
+*Responsibility.* The catalogue of questions: what is asked, which options are offered and which of them form the solution. The context knows nothing about sessions, attempts or answers.
+
+*Ubiquitous language.*
+
+| Term          | Meaning                                                                                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Question      | A title and a text, offered with its options. Has exactly one question type.                                                                                                        |
+| Question type | `SINGLE_PICK`, `MULTI_PICK` or `DECISION`. Decides how many options may be picked and how the options are presented.                                                                |
+| Option        | One answer text offered by a question.                                                                                                                                              |
+| Option state  | `CORRECT` or `INCORRECT`; stored as an explicit numeric code.                                                                                                                       |
+| Solution      | The set of options of a question that are in state `CORRECT`.                                                                                                                       |
+| Category      | `DECISION` only: the two labels a decision question names. The positive category holds the `CORRECT` options and is presented first; the negative category holds all other options. |
+
+*Model.* `Question` is the aggregate root with the subtypes `SinglePickQuestion`, `MultiPickQuestion` and `DecisionQuestion`, and owns its `QuestionOption`s (they are stored and removed together with it). Tables: `question`, `question_option`.
+
+***Bounded context session***
+
+*Responsibility.* Handing questions out to quizzers and reporting what happened: which questions a quiz consists of, the session that publishes it under a link, the quizzers' attempts and answers, and the trainer's views of all this (session catalogue, invitation, dashboard).
+
+*Ubiquitous language.*
+
+| Term | Meaning |
+| ---- | ------- |
+| Quiz specification | The ordered list of questions a quiz consists of, referenced by question id. Holds no state of a run. |
+| Session | A quiz specification handed out to quizzers under a public id, optionally with a name. Its label is the name, or the public id when it has none. |
+| Attempt | One quizzer's run through a session, addressed by its own public id. Completed when every question of the specification has an answer. |
+| Answer | One submission of selected option ids for one question of an attempt. Append-only; the most recent answer per attempt and question counts. |
+| Session catalogue | The trainer's searchable list of all sessions (REQ_7). |
+| Invitation | Label and question count of the session a trainer publishes to the quizzers (REQ_9). |
+| Dashboard | The trainer's statistics of a session: attempt figures, and per-question and per-option figures (REQ_5). |
+
+*Model.* Entities `QuizSpecification`, `QuizSession`, `QuizAttempt` and `Answer`. Tables: `quiz_specification`, `quiz_specification_question`, `quiz_session`, `quiz_attempt`, `answer`, `answer_selected_option`.
+
+***Relationship between the contexts***
+
+- *questions* is upstream and *session* is downstream. Dependencies point from session to questions only; questions never depends on session.
+- Session references questions and options **by id only**, never through an association to a question entity. In the schema, the boundary consists exactly of the soft references without a foreign key: `quiz_specification_question.question_id`, `answer.question_id` and `answer_selected_option.option_id`.
+- Session conforms to the question types of questions: `QuestionType` appears in its wire formats (`QuestionDescriptorDto`, `DashboardQuestionDto`).
+- Session needs question data in three places:
+  - `AnswerService` needs the solution of the answered question, which it returns with every submitted answer.
+  - `QuizAttemptService` needs the id and type of every question of the specification.
+  - `SessionDashboardService` needs title, text, type, category labels and the options including their state.
+- `SeedDataInitializer` creates data of both contexts from the same seed files and `WebConfig` configures the web layer as a whole, so both belong to neither context.
 
 **Angular design principles**
 This section is dedicated to applied design principles for the angular ui.
@@ -876,6 +925,29 @@ Design Decisions
     *Consequences.* The trainer surface keeps its shape of one controller class per view — `SessionDashboardController`, now `SessionCatalogController` — so the open point REQ_7 hands to REQ_8, protecting by path prefix versus enumerating endpoints, stays a one-line `@RequestMapping` change per class instead of a class split. Three costs are accepted. A second controller/service pair appears for what is initially a single endpoint. The slice DTO is duplicated on the API and again on the client, until the third page justifies a generic one. And the question count has to be produced by the projection itself: `QuizSpecification.questionIds` is a lazy `@ElementCollection`, so reading it per row costs one select per listed session and risks a lazy-initialisation failure outside the transaction — the same N+1 shape the REQ_5 ADR avoided by aggregating in the service.
 
     *Open point.* The path the trainer endpoints live under is **not** decided here. `SessionCatalogController` can carry `GET /session` next to the public `GET /session/{publicId}` without a mapping conflict, but whether the trainer endpoints move below a common prefix is [REQ_8](../requirements/REQ_8_Trainer_Access_Control.md)'s decision, and this ADR only ensures that carrying it out costs one annotation per class.
+
+- **ADR: `quizzler-api` is divided into the two bounded contexts *questions* and *session*.** *(accepted, 2026-09-10 — maintenance)*
+
+    *Context.* The API is a single layered application (`controller → service → repository → domain`): all entities share one `domain/` package, and every service can use every repository. Two groups of concepts have grown in it that change for different reasons. One is the question types and their solution (REQ_3, REQ_4). The other is sessions, attempts, answers and the trainer's views of them (REQ_5, REQ_7, REQ_9). The package structure does not show this split. `AnswerService`, `QuizAttemptService` and `SessionDashboardService` read `Question` entities directly through `QuestionRepository`, and nothing keeps session code from depending on how a question is modelled internally — for example, that the category of a decision option is expressed by its `OptionState`. The schema, however, already separates the two groups: the only references between them are soft references without a foreign key.
+
+    *Decision.* The API is organised into two bounded contexts, each with its own model and ubiquitous language, as described in *Cross-cutting Concepts → Bounded Contexts*:
+
+    - **questions** owns `Question` with its subtypes and options, the option state, the question types and `GET /question/{questionId}`.
+    - **session** owns quiz specification, session, attempt and answer, together with the quizzer endpoints below `/session` and the trainer-facing session catalogue, invitation and dashboard.
+
+    *questions* is upstream and does not depend on *session*. *session* references questions and options by id only and never holds an association to a question entity. Attempts and answers belong to *session* rather than to a context of their own.
+
+    *Alternatives.* **Keeping one model without contexts** was rejected: it leaves the dependency of session code on question internals unrestricted, and every new question type or trainer view widens that dependency. **A third context for attempts and answers** was rejected: an attempt exists only within a session. Its URL is nested below the session (`/session/{sessionId}/attempt/…`), its completion is defined against the session's specification, and the dashboard's counting rules aggregate attempts and answers per session, so every dashboard query would cross a context boundary. **A separate context for the trainer views** (session catalogue, dashboard) was rejected: they are read models over the same session, attempt and answer data. Their split by audience is already achieved with separate controller classes (see the REQ_7 ADR) and does not need a separate model.
+
+    *Consequences.* The boundary follows the existing soft references, so the decision does not require changes to tables, REST paths or wire formats. The following costs are accepted:
+
+    - Session has to obtain question data across the boundary in three places: answer submission, the question sequence of an attempt, and the dashboard. The dashboard needs the solution, so the boundary has to carry it to session code, even though the quizzer-facing question wire format still never discloses it.
+    - Session keeps conforming to `QuestionType` in its wire formats. Making attempts independent of the question type (see `refactoring_notes.md`) would remove this dependency, but requires UI changes as well.
+    - Integrity across the boundary is still not enforced by the database: deleting a question or an option leaves dangling ids in specifications and answers, as it does today.
+    - `SeedDataInitializer` creates data of both contexts and therefore stays outside of them.
+    - Until the refactoring is carried out, the Building Block View (level 2) still shows the layered package structure.
+
+    *Open point.* Two things are **not** decided here. The first is how session obtains question data: through a published interface of *questions* that returns read models, or by using its repository directly. Whether the boundary is enforced by an architecture test is decided together with this. The second is the package layout inside each context: layers per context, or domain / application / infrastructure.
 
 Quality Requirements 
 ====================
