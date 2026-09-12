@@ -14,10 +14,8 @@ import com.quizzler.api.questions.dto.QuestionDto;
 import com.quizzler.api.questions.dto.QuestionOptionDto;
 import com.quizzler.api.questions.dto.SinglePickQuestionDto;
 import com.quizzler.api.questions.repository.QuestionRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class QuestionService {
@@ -30,21 +28,23 @@ public class QuestionService {
 
     @Transactional(readOnly = true)
     public QuestionDto getQuestion(long questionId) {
-        Question question = questionRepository.findById(questionId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Question " + questionId + " not found"));
+        Question question = questionRepository.findById(questionId).orElse(null);
+        if (question == null) {
+            return null;
+        }
 
         if (question instanceof SinglePickQuestion) {
             return toDto((SinglePickQuestion) question);
-        }
-        if (question instanceof MultiPickQuestion) {
+        } else if (question instanceof MultiPickQuestion) {
             return toDto((MultiPickQuestion) question);
-        }
-        if (question instanceof DecisionQuestion) {
+        } else if (question instanceof DecisionQuestion) {
             return toDto((DecisionQuestion) question);
         }
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Question " + questionId + " has an unsupported type");
+
+        // this code can only be reached if a new question type is added to the system that is not yet supported by this service
+        // we keep this check for future-proofing
+        // this code has also no test coverage
+        throw new RuntimeException("Question " + questionId + " has unsupported type: " +question.getType()); 
     }
 
     private SinglePickQuestionDto toDto(SinglePickQuestion question) {

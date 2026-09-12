@@ -8,5 +8,5 @@ package com.quizzler.api.session.domain.question;
 public enum QuestionKind {
     SINGLE_PICK,
     MULTI_PICK,
-    DECISION
+    DECISION, UNKNOWN
 }

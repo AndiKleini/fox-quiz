@@ -1,7 +1,6 @@
 package com.quizzler.api.questions.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -24,9 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class QuestionServiceTests {
@@ -117,11 +114,11 @@ class QuestionServiceTests {
     }
 
     @Test
-    void getSinglePickQuestion_when_not_exists_throws() {
+    void getSinglePickQuestion_when_not_exists_returns_null() {
         when(questionRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> questionService.getQuestion(99L))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+        QuestionDto dto = questionService.getQuestion(99L);
+
+        assertThat(dto).isNull();
     }
 }

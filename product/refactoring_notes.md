@@ -13,6 +13,7 @@
 * (Maintainability) The calculation of the number of finished attempts is too complicated and expensive. Once an attempt is completed we should store this explicitly to the entity.
 * (Performance/Ux) Add debounce time for search requests for sessions.
 * (Maintainability) Make session catalogue as a dedicates entity so that the controllers quizSession and SessionCatalogue cannot interfere.
+* (Maintainability) The seed initializer is X-context. Maybe we create a separate initializer for each ctx.
 
 ## Done 
 * (done) Make the design of the decision questions nicer
