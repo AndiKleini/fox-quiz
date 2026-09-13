@@ -12,9 +12,7 @@ import com.quizzler.api.session.dto.AnswerDto;
 import com.quizzler.api.session.dto.AnswerSubmissionDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AnswerService {
