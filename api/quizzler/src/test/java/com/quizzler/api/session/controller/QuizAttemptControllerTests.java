@@ -175,8 +175,8 @@ public class QuizAttemptControllerTests {
                     AnswerDto expected = new AnswerDto(
                             dto.getId(), ATTEMPT_PUBLIC_ID, seededQuestionId, List.of(SELECTED_OPTION_ID),
                             List.of(seededCorrectOptionId), dto.getSubmittedAt());
-                    assertThat(dto).usingRecursiveComparison().isEqualTo(expected);
                     assertThat(dto.getId()).isNotNull();
+                    assertThat(dto).usingRecursiveComparison().isEqualTo(expected);
                     assertThat(dto.getSubmittedAt()).isAfterOrEqualTo(before);
                 });
     }

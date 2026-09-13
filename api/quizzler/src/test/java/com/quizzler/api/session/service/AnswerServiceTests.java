@@ -3,6 +3,7 @@ package com.quizzler.api.session.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -58,11 +59,11 @@ class AnswerServiceTests {
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(questionLookup.findSolution(QUESTION_ID)).thenReturn(Optional.of(new Solution(List.of(CORRECT_OPTION_ID))));
-        when(answerRepository.save(any(Answer.class))).thenAnswer(call -> {
-            Answer saved = call.getArgument(0);
-            ReflectionTestUtils.setField(saved, "id", ANSWER_ID);
-            return saved;
-        });
+        doAnswer(invocation -> {
+            List<Answer> answers = (List<Answer>) ReflectionTestUtils.getField(attempt, "answers");
+            ReflectionTestUtils.setField(answers.get(0), "id", ANSWER_ID);
+            return null;
+        }).when(quizAttemptRepository).flush();
 
         AnswerDto dto = answerService.submitAnswer(
                 ATTEMPT_PUBLIC_ID,

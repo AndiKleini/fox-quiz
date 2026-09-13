@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.transaction.Transactional;
+
 import com.quizzler.api.session.domain.Answer;
 import com.quizzler.api.session.domain.QuizAttempt;
 import com.quizzler.api.session.domain.question.QuestionLookup;
@@ -29,6 +31,7 @@ public class AnswerService {
         this.questionLookup = questionLookup;
     }
 
+    @Transactional 
     public AnswerDto submitAnswer(String attemptPublicId, AnswerSubmissionDto submission) {
         QuizAttempt attempt = quizAttemptRepository.findByPublicId(attemptPublicId)
                 .orElseThrow(() -> new AttemptNotFoundException(attemptPublicId));
@@ -41,7 +44,11 @@ public class AnswerService {
                 submission.getQuestionId(),
                 submission.getSelectedOptionIds(),
                 Instant.now());
-        return toDto(answerRepository.save(answer), solution.optionIds());
+
+        attempt.addAnswer(answer);
+        quizAttemptRepository.flush();
+
+        return toDto(answer, solution.optionIds());
     }
 
     private AnswerDto toDto(Answer answer, List<Long> correctOptionIds) {
