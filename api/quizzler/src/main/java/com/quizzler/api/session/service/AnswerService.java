@@ -36,9 +36,8 @@ public class AnswerService {
                 .orElseThrow(() -> new AttemptNotFoundException(attemptPublicId));
 
         Solution solution = questionLookup.findSolution(submission.getQuestionId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Question " + submission.getQuestionId() + " not found"));
-                        
+                .orElseThrow(() -> new QuestionInAttemptNotFoundException(submission.getQuestionId(), attemptPublicId));
+
         Answer answer = new Answer(
                 attempt,
                 submission.getQuestionId(),

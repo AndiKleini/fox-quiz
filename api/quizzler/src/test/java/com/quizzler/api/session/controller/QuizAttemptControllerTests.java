@@ -40,6 +40,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @AutoConfigureWebTestClient
 public class QuizAttemptControllerTests {
 
+    private static final int NON_EXISTING_QUESTION_ID = 1000;
     private static final String ATTEMPT_URI = "/session/{publicId}/attempt";
     private static final String ATTEMPT_BY_ID_URI = "/session/{publicId}/attempt/{attemptPublicId}";
     private static final String ANSWER_URI = "/session/{publicId}/attempt/{attemptPublicId}/answer";
@@ -234,5 +235,17 @@ public class QuizAttemptControllerTests {
                 .bodyValue(new AnswerSubmissionDto(seededQuestionId, List.of(SELECTED_OPTION_ID)))
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    public void submitAnswer_when_question_not_exists_in_question_context_returns_500(@Autowired WebTestClient webTestClient) {
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        // When upgrading to Java 21 apply a _ = pattern to the result of save() to avoid the warning about unused return value.
+        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
+
+        webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)
+                .bodyValue(new AnswerSubmissionDto(NON_EXISTING_QUESTION_ID, List.of(SELECTED_OPTION_ID)))
+                .exchange()
+                .expectStatus().isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }

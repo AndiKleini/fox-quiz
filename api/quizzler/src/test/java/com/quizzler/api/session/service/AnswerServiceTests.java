@@ -98,7 +98,7 @@ class AnswerServiceTests {
         assertThatThrownBy(() -> answerService.submitAnswer(
                 ATTEMPT_PUBLIC_ID,
                 new AnswerSubmissionDto(QUESTION_ID, List.of(SELECTED_OPTION_ID))))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOfSatisfying(QuestionInAttemptNotFoundException.class,
+                        ex -> assertThat(ex.getMessage()).contains(QUESTION_ID + "", "not found"));
     }
 }
