@@ -33,13 +33,12 @@ public class AnswerService {
 
     public AnswerDto submitAnswer(String attemptPublicId, AnswerSubmissionDto submission) {
         QuizAttempt attempt = quizAttemptRepository.findByPublicId(attemptPublicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Attempt " + attemptPublicId + " not found"));
+                .orElseThrow(() -> new AttemptNotFoundException(attemptPublicId));
 
         Solution solution = questionLookup.findSolution(submission.getQuestionId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Question " + submission.getQuestionId() + " not found"));
-
+                        
         Answer answer = new Answer(
                 attempt,
                 submission.getQuestionId(),

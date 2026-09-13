@@ -1,18 +1,15 @@
 Introduction and Goals
 ======================
 
-The tool is intended to run a quizz with multiple participants (quizzers).
-
-The moderator can guide and synchronize multiple quizzers through a quizz by enabling questions step by step.
-This way all quizzlers are working on the same question simultaniously and if and only if the moderator enables the next question for all of them, they can proceed together with the quizz. 
+The tool is intended to run a quizz with multiple anoymous participants (quizzers). During and after the quizzrun the trainer can access statistical data to the quizz (e.g.: correct/wrong answers). This statistical data can be used to evaluate the knowledge / skill state of the quizzers.
 
 Requirements Overview
 ---------------------
 
--   The quizzers have to join a quizz
--   The moderator navigates through the questions
+-   The quizzers can join a quizz by scanning a QR Code or clicking on a provided landing URL.
+-   The quizzers can naviagte through the questions on their own
 -   Whenever a participant submits an answer the evaluation is displayed as response to the participant
--   The moderator gets a statistic that shows the distribution of selected answers
+-   The trainer can access statistical data to the quizz during and after the run.
 
 Quality Goals 
 -------------
@@ -28,10 +25,12 @@ The top three quality goals for the architecture, in priority order:
 Stakeholders
 ------------
 
-| Role/Name   | Contact                   | Expectations              |
-| ----------- | ------------------------- | ------------------------- |
-| Trainer / Andreas Kleinbichler    | AndiKleini                  | *&lt;Wants to check whether all participants share a common understanding of the topics.&gt;   |
-| ...     | ...                 | ...   |
+| Role/Name                      | Contact    | Expectations                                                                                                                                  |
+| ------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trainer / Andreas Kleinbichler | AndiKleini | *&lt;Wants to evaluate whether all participants share a common understanding of the topics by keeping anonymity.&gt;                          |
+| Author                         | ...        | Creates questions that can be used in quizz sessions. Needs a convenient way to edit questions or import those from already existing sources. |
+| Quizzer                        | ...        | Attends a wuizz session and wants to learn from answering the questions.                                                                      |
+| ...                            | ...        | ...                                                                                                                                           |
 
 Architecture Constraints
 ========================
@@ -53,14 +52,14 @@ C4Context
   UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
 
   Person(quizzer, "Quizzer", "Answers quiz questions")
-  Person(moderator, "Moderator", "Navigates through a quiz")
+  Person(trainer, "Trainer", "Navigates through a quiz")
   Person(author, "Author", "Creates questions")
 
   System(quizzler, "Quiz App", "Provides an online quiz for participants")
 
   Rel(quizzer, quizzler, "Answers questions, receives feedback")
   Rel(author, quizzler, "Creates and maintains quiz")
-  Rel(moderator, quizzler, "Navigates through a quiz")
+  Rel(trainer, quizzler, "Navigates through a quiz")
 ```
 
 Solution Strategy
@@ -71,7 +70,7 @@ Solution Strategy
 It is planned to deliver the product in iterations:
 
 - ***Version 1:*** 
-Users can enter a single quizzround and go through the questions on their own. After each submission the result is diplayed.
+Users can enter a single quizzround and go through the questions on their own. After each submission of an answer the result is dieplayed to the quizzer immediately. The trainer can view statistics to the current quizzrun on demand.
 
 - ***Version 2:***
 Has to be defined.

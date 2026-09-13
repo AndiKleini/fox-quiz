@@ -1,7 +1,5 @@
 # Comprises notes/idaed for refactoring
 
-* (Maintainability) Use a QuestionFactory in the SeedDataInitializer. Question creation (type selection, options, validation) belongs to the questions domain, not to the seeder.
-* (Maintainability) Remove the 404 dependency from the QuestionService. HTTP status codes should not be known by the application service.
 * (Maintainability) Make attempt independent from question type. The type could be revealed on the get question first which could be called by another context then the attempt context. This required ng refactoring an server refactoring as well.
 * (Maintainability) Verify whether the table quiz_specification is necessary. Contains only an id.
 * (Maintainability) Refactor the css styles similarities between Single and Multi Pick components.
@@ -16,4 +14,6 @@
 * (Maintainability) The seed initializer is X-context. Maybe we create a separate initializer for each ctx.
 
 ## Done 
+* OBSOLETE (will be realized via API file upload feature) (Maintainability) Use a QuestionFactory in the SeedDataInitializer. Question creation (type selection, options, validation) belongs to the questions domain, not to the seeder.
+* (Maintainability) Remove the 404 dependency from the QuestionService. HTTP status codes should not be known by the application service.
 * (done) Make the design of the decision questions nicer
