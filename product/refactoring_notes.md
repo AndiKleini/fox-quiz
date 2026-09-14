@@ -17,4 +17,5 @@
 * OBSOLETE (will be realized via API file upload feature) (Maintainability) Use a QuestionFactory in the SeedDataInitializer. Question creation (type selection, options, validation) belongs to the questions domain, not to the seeder.
 * (Maintainability) Remove the 404 dependency from the QuestionService. HTTP status codes should not be known by the application service.
 * (Maintainability) Remove the HTTP status codes from the QuizAttemptService. The service throws domain exceptions which are mapped to status codes by the QuizAttemptExceptionHandler.
+* (Maintainability) Remove the HTTP status codes from the QuizSessionService. The service throws domain exceptions which are mapped to status codes by the QuizSessionExceptionHandler.
 * (done) Make the design of the decision questions nicer

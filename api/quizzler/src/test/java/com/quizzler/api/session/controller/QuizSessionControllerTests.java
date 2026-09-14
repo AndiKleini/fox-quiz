@@ -55,7 +55,9 @@ public class QuizSessionControllerTests {
         quizSpecificationRepository.deleteAll();
 
         webTestClient.post().uri(SESSION).exchange()
-                .expectStatus().isEqualTo(HttpStatus.CONFLICT);
+                .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                .expectBody(String.class)
+                .isEqualTo("No quiz specification available to assign to a session");
     }
 
     @Test
@@ -72,6 +74,8 @@ public class QuizSessionControllerTests {
     @Test
     public void getSession_when_not_exists_returns_404(@Autowired WebTestClient webTestClient) {
         webTestClient.get().uri(SESSION + "/{publicId}", SESSION_PUBLIC_ID).exchange()
-                .expectStatus().isNotFound();
+                .expectStatus().isNotFound()
+                .expectBody(String.class)
+                .isEqualTo("Session " + SESSION_PUBLIC_ID + " not found");
     }
 }

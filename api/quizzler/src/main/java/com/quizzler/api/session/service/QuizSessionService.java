@@ -7,10 +7,8 @@ import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.dto.QuizSessionDto;
 import com.quizzler.api.session.repository.QuizSessionRepository;
 import com.quizzler.api.session.repository.QuizSpecificationRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class QuizSessionService {
@@ -28,8 +26,7 @@ public class QuizSessionService {
     public QuizSessionDto createSession() {
         QuizSpecification specification = quizSpecificationRepository.findAll().stream()
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
-                        "No quiz specification available to assign to a session"));
+                .orElseThrow(QuizSpecificationNotAvailableException::new);
         QuizSession session = new QuizSession(UUID.randomUUID().toString(), specification);
         return toDto(quizSessionRepository.save(session));
     }
@@ -37,8 +34,7 @@ public class QuizSessionService {
     @Transactional(readOnly = true)
     public QuizSessionDto getSession(String publicId) {
         QuizSession session = quizSessionRepository.findByPublicId(publicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Session " + publicId + " not found"));
+                .orElseThrow(() -> new SessionNotFoundException(publicId));
         return toDto(session);
     }
 

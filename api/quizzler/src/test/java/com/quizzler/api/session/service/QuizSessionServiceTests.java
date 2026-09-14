@@ -19,8 +19,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class QuizSessionServiceTests {
@@ -53,8 +51,7 @@ class QuizSessionServiceTests {
         when(quizSpecificationRepository.findAll()).thenReturn(List.of());
 
         assertThatThrownBy(() -> quizSessionService.createSession())
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+                .isInstanceOf(QuizSpecificationNotAvailableException.class);
     }
 
     @Test
@@ -75,7 +72,6 @@ class QuizSessionServiceTests {
         when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> quizSessionService.getSession(SESSION_PUBLIC_ID))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(SessionNotFoundException.class);
     }
 }
