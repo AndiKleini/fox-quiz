@@ -16,10 +16,8 @@ import com.quizzler.api.session.dto.QuizAttemptDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class QuizAttemptService {
@@ -42,13 +40,11 @@ public class QuizAttemptService {
     @Transactional
     public QuizAttemptDto createAttempt(String sessionPublicId) {
         QuizSession session = quizSessionRepository.findByPublicId(sessionPublicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Session " + sessionPublicId + " not found"));
+                .orElseThrow(() -> new SessionNotFoundException(sessionPublicId));
 
         List<Long> questionIds = session.getSpecification().getQuestionIds();
         if (questionIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Quiz specification for session " + sessionPublicId + " has no questions");
+            throw new EmptyQuizSpecificationException(sessionPublicId);
         }
 
         QuizAttempt attempt = new QuizAttempt(UUID.randomUUID().toString(), session);
@@ -58,12 +54,10 @@ public class QuizAttemptService {
     @Transactional(readOnly = true)
     public QuizAttemptDto getAttempt(String sessionPublicId, String attemptPublicId) {
         QuizAttempt attempt = quizAttemptRepository.findByPublicId(attemptPublicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Attempt " + attemptPublicId + " not found"));
+                .orElseThrow(() -> new AttemptNotFoundException(attemptPublicId));
 
         if (!attempt.getSession().getPublicId().equals(sessionPublicId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Attempt " + attemptPublicId + " does not belong to session " + sessionPublicId);
+            throw new AttemptIsNotPartOfSessionException(attemptPublicId, sessionPublicId);
         }
 
         Set<Long> answeredQuestionIds = answerRepository.findByAttempt(attempt).stream()

@@ -45,6 +45,7 @@ public class QuizAttemptControllerTests {
     private static final String ATTEMPT_BY_ID_URI = "/session/{publicId}/attempt/{attemptPublicId}";
     private static final String ANSWER_URI = "/session/{publicId}/attempt/{attemptPublicId}/answer";
     private static final String SESSION_PUBLIC_ID = "11111111-2222-3333-4444-555555555555";
+    private static final String OTHER_SESSION_PUBLIC_ID = "99999999-8888-7777-6666-555555555555";
     private static final String ATTEMPT_PUBLIC_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
     private static final long SELECTED_OPTION_ID = 3L;
 
@@ -107,7 +108,21 @@ public class QuizAttemptControllerTests {
     public void createAttempt_when_session_not_exists_returns_404(@Autowired WebTestClient webTestClient) {
         webTestClient.post().uri(ATTEMPT_URI, SESSION_PUBLIC_ID)
                 .exchange()
-                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
+                .expectBody(String.class)
+                .isEqualTo("Session " + SESSION_PUBLIC_ID + " not found");
+    }
+
+    @Test
+    public void createAttempt_when_specification_has_no_questions_returns_409(@Autowired WebTestClient webTestClient) {
+        QuizSpecification emptySpecification = quizSpecificationRepository.save(new QuizSpecification(List.of()));
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, emptySpecification));
+
+        webTestClient.post().uri(ATTEMPT_URI, SESSION_PUBLIC_ID)
+                .exchange()
+                .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                .expectBody(String.class)
+                .isEqualTo("Quiz specification for session " + SESSION_PUBLIC_ID + " has no questions");
     }
 
     @Test
@@ -155,7 +170,21 @@ public class QuizAttemptControllerTests {
         quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
-                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
+                .expectBody(String.class)
+                .isEqualTo("Attempt " + ATTEMPT_PUBLIC_ID + " not found");
+    }
+
+    @Test
+    public void getAttempt_when_attempt_belongs_to_another_session_returns_404(@Autowired WebTestClient webTestClient) {
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        QuizSession otherSession = quizSessionRepository.save(new QuizSession(OTHER_SESSION_PUBLIC_ID, seededSpecification));
+        quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, otherSession));
+
+        webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
+                .expectBody(String.class)
+                .isEqualTo("Attempt " + ATTEMPT_PUBLIC_ID + " does not belong to session " + SESSION_PUBLIC_ID);
     }
 
     @Test

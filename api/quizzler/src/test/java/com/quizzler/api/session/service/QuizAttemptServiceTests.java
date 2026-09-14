@@ -31,8 +31,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class QuizAttemptServiceTests {
@@ -87,8 +85,7 @@ class QuizAttemptServiceTests {
         when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> quizAttemptService.createAttempt(SESSION_PUBLIC_ID))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(SessionNotFoundException.class);
     }
 
     @Test
@@ -98,8 +95,7 @@ class QuizAttemptServiceTests {
         when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.of(session));
 
         assertThatThrownBy(() -> quizAttemptService.createAttempt(SESSION_PUBLIC_ID))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT));
+                .isInstanceOf(EmptyQuizSpecificationException.class);
     }
 
     @Test
@@ -147,8 +143,7 @@ class QuizAttemptServiceTests {
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(AttemptNotFoundException.class);
     }
 
     @Test
@@ -159,8 +154,7 @@ class QuizAttemptServiceTests {
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
 
         assertThatThrownBy(() -> quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(AttemptIsNotPartOfSessionException.class);
     }
 
     @Test
