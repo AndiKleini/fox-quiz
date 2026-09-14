@@ -60,4 +60,8 @@ public class QuizSession {
     public QuizSpecification getSpecification() {
         return specification;
     }
+
+    public boolean contains(long questionId) {
+        return this.specification.includes(questionId);
+    }
 }

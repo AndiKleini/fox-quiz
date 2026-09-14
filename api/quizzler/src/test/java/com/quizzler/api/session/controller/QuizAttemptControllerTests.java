@@ -209,7 +209,9 @@ public class QuizAttemptControllerTests {
         MultiPickQuestion savedQuestion = questionRepository.save(question);
         List<Long> correctOptionIds = savedQuestion.getCorrectOptionIds();
         List<Long> selectedOptionIds = List.of(correctOptionIds.get(0), savedQuestion.getOptions().get(1).getId());
-        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        QuizSpecification specification = quizSpecificationRepository.save(
+                new QuizSpecification(List.of(savedQuestion.getId())));
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, specification));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
 
         webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)

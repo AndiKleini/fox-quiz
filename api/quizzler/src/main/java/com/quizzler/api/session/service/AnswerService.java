@@ -36,6 +36,10 @@ public class AnswerService {
         QuizAttempt attempt = quizAttemptRepository.findByPublicId(attemptPublicId)
                 .orElseThrow(() -> new AttemptNotFoundException(attemptPublicId));
 
+        if (!attempt.getSession().contains(submission.getQuestionId())) {
+            throw new QuestionIsNotPartOfSpecification(submission.getQuestionId());
+        }
+
         Solution solution = questionLookup.findSolution(submission.getQuestionId())
                 .orElseThrow(() -> new QuestionInAttemptNotFoundException(submission.getQuestionId(), attemptPublicId));
 

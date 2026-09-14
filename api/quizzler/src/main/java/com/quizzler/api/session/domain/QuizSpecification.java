@@ -45,4 +45,8 @@ public class QuizSpecification {
     public List<Long> getQuestionIds() {
         return Collections.unmodifiableList(questionIds);
     }
+
+    public boolean includes(long questionId) {
+        return questionIds.contains(questionId);
+    }
 }

@@ -14,6 +14,7 @@ import java.util.Optional;
 import com.quizzler.api.session.domain.Answer;
 import com.quizzler.api.session.domain.QuizAttempt;
 import com.quizzler.api.session.domain.QuizSession;
+import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.domain.question.QuestionLookup;
 import com.quizzler.api.session.domain.question.Solution;
 import com.quizzler.api.session.dto.AnswerDto;
@@ -55,7 +56,8 @@ class AnswerServiceTests {
         Instant before = Instant.now().minus(1, ChronoUnit.SECONDS);
         AnswerDto expected = new AnswerDto(
                 ANSWER_ID, ATTEMPT_PUBLIC_ID, QUESTION_ID, List.of(SELECTED_OPTION_ID), List.of(CORRECT_OPTION_ID), before);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, null);
+        QuizSpecification specification = new QuizSpecification(List.of(QUESTION_ID));
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(questionLookup.findSolution(QUESTION_ID)).thenReturn(Optional.of(new Solution(List.of(CORRECT_OPTION_ID))));
@@ -89,7 +91,8 @@ class AnswerServiceTests {
 
     @Test
     void submitAnswer_when_question_not_found_throws() {
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, null);
+        QuizSpecification specification = new QuizSpecification(List.of(QUESTION_ID));
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(questionLookup.findSolution(QUESTION_ID)).thenReturn(Optional.empty());
@@ -99,5 +102,21 @@ class AnswerServiceTests {
                 new AnswerSubmissionDto(QUESTION_ID, List.of(SELECTED_OPTION_ID))))
                 .isInstanceOfSatisfying(QuestionInAttemptNotFoundException.class,
                         ex -> assertThat(ex.getMessage()).contains(QUESTION_ID + "", "not found"));
+    }
+
+    @Test
+    void submitAnswer_when_question_is_not_part_of_specification_throws() {
+        long QUESTION_THAT_IS_NOT_IN_SPECIFICATION = QUESTION_ID + 1;
+        QuizSpecification specification = new QuizSpecification(List.of(QUESTION_ID));
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
+        QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
+        when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
+
+        assertThatThrownBy(() -> answerService.submitAnswer(
+                ATTEMPT_PUBLIC_ID,
+                new AnswerSubmissionDto(QUESTION_THAT_IS_NOT_IN_SPECIFICATION, List.of(SELECTED_OPTION_ID))))
+                .isInstanceOfSatisfying(QuestionIsNotPartOfSpecification.class,
+                        ex -> assertThat(ex.getMessage()).
+                        contains(QUESTION_THAT_IS_NOT_IN_SPECIFICATION + "", "not in specification"));
     }
 }
