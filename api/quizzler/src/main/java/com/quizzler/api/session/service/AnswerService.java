@@ -37,7 +37,7 @@ public class AnswerService {
                 .orElseThrow(() -> new AttemptNotFoundException(attemptPublicId));
 
         if (!attempt.getSession().contains(submission.getQuestionId())) {
-            throw new QuestionIsNotPartOfSpecification(submission.getQuestionId());
+            throw new QuestionIsNotPartOfSpecificationException(submission.getQuestionId());
         }
 
         Solution solution = questionLookup.findSolution(submission.getQuestionId())

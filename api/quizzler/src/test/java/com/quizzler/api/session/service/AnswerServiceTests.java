@@ -115,7 +115,7 @@ class AnswerServiceTests {
         assertThatThrownBy(() -> answerService.submitAnswer(
                 ATTEMPT_PUBLIC_ID,
                 new AnswerSubmissionDto(QUESTION_THAT_IS_NOT_IN_SPECIFICATION, List.of(SELECTED_OPTION_ID))))
-                .isInstanceOfSatisfying(QuestionIsNotPartOfSpecification.class,
+                .isInstanceOfSatisfying(QuestionIsNotPartOfSpecificationException.class,
                         ex -> assertThat(ex.getMessage()).
                         contains(QUESTION_THAT_IS_NOT_IN_SPECIFICATION + "", "not in specification"));
     }

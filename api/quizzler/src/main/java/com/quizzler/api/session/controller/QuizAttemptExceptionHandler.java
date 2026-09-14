@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.quizzler.api.session.service.AttemptNotFoundException;
 import com.quizzler.api.session.service.QuestionInAttemptNotFoundException;
-import com.quizzler.api.session.service.QuestionIsNotPartOfSpecification;
+import com.quizzler.api.session.service.QuestionIsNotPartOfSpecificationException;
 
 @RestControllerAdvice(assignableTypes = {QuizAttemptController.class})
 public class QuizAttemptExceptionHandler {
@@ -22,8 +22,8 @@ public class QuizAttemptExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ex.getMessage());
     }
 
-    @ExceptionHandler (QuestionIsNotPartOfSpecification.class)
-    public ResponseEntity<String> handleQuestionIsNotPartOfSpecification(QuestionIsNotPartOfSpecification ex) {
+    @ExceptionHandler (QuestionIsNotPartOfSpecificationException.class)
+    public ResponseEntity<String> handleQuestionIsNotPartOfSpecification(QuestionIsNotPartOfSpecificationException ex) {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ex.getMessage());     
     }
 }
