@@ -172,28 +172,6 @@ class SessionCatalogServiceTests {
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
-    @Test
-    void getSessions_when_the_page_is_negative_throws_400() {
-        assertThatThrownBy(() -> sessionCatalogService.getSessions(null, -1, 20))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void getSessions_when_the_size_is_not_positive_throws_400() {
-        assertThatThrownBy(() -> sessionCatalogService.getSessions(null, 0, 0))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void getSessions_when_the_request_is_invalid_then_nothing_is_read() {
-        assertThatThrownBy(() -> sessionCatalogService.getSessions(null, -1, 20))
-                .isInstanceOf(ResponseStatusException.class);
-
-        Mockito.verifyNoInteractions(quizSessionRepository);
-    }
-
     private void expectSlice(List<QuizSession> sessions, long totalElements) {
         Mockito.when(quizSessionRepository.findAll(Mockito.<Specification<QuizSession>>any(), Mockito.any(Pageable.class)))
                 .thenAnswer(invocation -> new PageImpl<>(

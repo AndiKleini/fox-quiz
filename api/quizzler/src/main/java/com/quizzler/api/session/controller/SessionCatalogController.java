@@ -3,6 +3,8 @@ package com.quizzler.api.session.controller;
 import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.dto.SessionPageDto;
 import com.quizzler.api.session.service.SessionCatalogService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,11 +23,20 @@ public class SessionCatalogController {
     }
 
     @GetMapping
-    public SessionPageDto getSessions(
+    public ResponseEntity<SessionPageDto> getSessions(
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + SessionCatalogService.DEFAULT_PAGE_SIZE) int size) {
-        return sessionCatalogService.getSessions(search, page, size);
+
+        if (page < 0) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        if(size < 1) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return ResponseEntity.ok(sessionCatalogService.getSessions(search, page, size));
     }
 
     @GetMapping("/{publicId}/invitation")

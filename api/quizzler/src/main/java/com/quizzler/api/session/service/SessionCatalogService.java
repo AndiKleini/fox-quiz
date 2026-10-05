@@ -41,12 +41,7 @@ public class SessionCatalogService {
 
     @Transactional(readOnly = true)
     public SessionPageDto getSessions(String search, int page, int size) {
-        if (page < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must not be negative");
-        }
-        if (size < 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Size must be at least 1");
-        }
+       
         int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
 
         Page<QuizSession> slice = quizSessionRepository.findAll(
