@@ -12,6 +12,7 @@
 * (Performance/Ux) Add debounce time for search requests for sessions.
 * (Maintainability) Make session catalogue as a dedicates entity so that the controllers quizSession and SessionCatalogue cannot interfere.
 * (Maintainability) The seed initializer is X-context. Maybe we create a separate initializer for each ctx.
+* (Maintainability) The QuizAttemptService does not handle the situation where question specifications are missing (compare: toQuestionDescriptors()) a dedicated exception should be raised.
 
 ## Done 
 * OBSOLETE (will be realized via API file upload feature) (Maintainability) Use a QuestionFactory in the SeedDataInitializer. Question creation (type selection, options, validation) belongs to the questions domain, not to the seeder.

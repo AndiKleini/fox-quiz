@@ -948,6 +948,17 @@ Design Decisions
 
     *Open point.* Two things are **not** decided here. The first is how session obtains question data: through a published interface of *questions* that returns read models, or by using its repository directly. Whether the boundary is enforced by an architecture test is decided together with this. The second is the package layout inside each context: layers per context, or domain / application / infrastructure.
 
+- **ADR: Session and attempt ids are generated with `UUID.randomUUID()`.** *(accepted, 2026-10-05 — maintenance)*
+
+    *Context.* `QuizSessionService` and `QuizAttemptService` give each new session and attempt a string id from `UUID.randomUUID()` (version 4, 122 random bits). Random UUIDs can collide in theory, and the generator does not check whether an id already exists.
+
+    *Decision.* `UUID.randomUUID()` is used without a uniqueness check or retry. Quizzler creates few sessions and attempts, so the chance of a collision is negligible (about 50% only after roughly 2.7 × 10¹⁸ ids). The risk is known and accepted.
+
+    *Consequences.*
+    - No extra round-trip to the database and no retry logic when an entity is created.
+    - The primary key constraint is the only safety net. In the unlikely event of a collision, the insert fails and the request returns an error. No data is overwritten.
+    - Revisit this decision if ids are ever generated outside the JVM or at a much higher volume.
+
 Quality Requirements 
 ====================
 

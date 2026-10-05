@@ -12,7 +12,6 @@ import com.quizzler.api.session.domain.question.QuestionLookup;
 import com.quizzler.api.session.domain.question.Solution;
 import com.quizzler.api.session.dto.AnswerDto;
 import com.quizzler.api.session.dto.AnswerSubmissionDto;
-import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import org.springframework.stereotype.Service;
 
@@ -20,14 +19,11 @@ import org.springframework.stereotype.Service;
 public class AnswerService {
 
     private final QuizAttemptRepository quizAttemptRepository;
-    private final AnswerRepository answerRepository;
     private final QuestionLookup questionLookup;
 
     public AnswerService(QuizAttemptRepository quizAttemptRepository,
-                         AnswerRepository answerRepository,
                          QuestionLookup questionLookup) {
         this.quizAttemptRepository = quizAttemptRepository;
-        this.answerRepository = answerRepository;
         this.questionLookup = questionLookup;
     }
 
