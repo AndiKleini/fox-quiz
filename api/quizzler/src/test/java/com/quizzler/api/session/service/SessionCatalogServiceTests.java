@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.dto.SessionPageDto;
+import com.quizzler.api.session.dto.SessionPageSearchParameter;
 import com.quizzler.api.session.repository.QuizSessionRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository.SessionQuestionCount;
 
@@ -52,7 +53,7 @@ class SessionCatalogServiceTests {
         expectSlice(List.of(session(1L, "isaqb-pool", "iSAQB Pool")), 1);
         expectQuestionCounts(questionCount(1L, 45));
 
-        SessionPageDto page = sessionCatalogService.getSessions(null, 0, 20);
+        SessionPageDto page = executeGetSessions(null, 0, 20);
 
         assertThat(page.getContent())
                 .extracting(SessionListItemDto::getPublicId,
@@ -66,7 +67,7 @@ class SessionCatalogServiceTests {
         expectSlice(List.of(session(1L, "isaqb-pool", null)), 1);
         expectQuestionCounts(questionCount(1L, 45));
 
-        SessionPageDto page = sessionCatalogService.getSessions(null, 0, 20);
+        SessionPageDto page = executeGetSessions(null, 0, 20);
 
         // the label is derived by the client - the api transports what it is made of
         assertThat(page.getContent().get(0).getName()).isNull();
@@ -78,7 +79,7 @@ class SessionCatalogServiceTests {
         expectSlice(List.of(session(1L, "s-1", "Alpha"), session(2L, "s-2", "Beta")), 5);
         expectQuestionCounts(questionCount(1L, 3), questionCount(2L, 4));
 
-        SessionPageDto page = sessionCatalogService.getSessions(null, 0, 2);
+        SessionPageDto page = executeGetSessions(null, 0, 2);
 
         assertThat(page.getPage()).isZero();
         assertThat(page.getSize()).isEqualTo(2);
@@ -91,7 +92,7 @@ class SessionCatalogServiceTests {
         expectSlice(List.of(session(1L, "s-1", "Alpha"), session(2L, "s-2", "Beta")), 2);
         expectQuestionCounts(questionCount(1L, 3), questionCount(2L, 4));
 
-        sessionCatalogService.getSessions(null, 0, 20);
+        executeGetSessions(null, 0, 20);
 
         // reading the lazy question ids per session would cost one select each
         ArgumentCaptor<List<Long>> sessionIds = ArgumentCaptor.forClass(List.class);
@@ -104,7 +105,7 @@ class SessionCatalogServiceTests {
         expectSlice(List.of(session(1L, "s-1", "Alpha")), 1);
         expectQuestionCounts();
 
-        SessionPageDto page = sessionCatalogService.getSessions(null, 0, 20);
+        SessionPageDto page = executeGetSessions(null, 0, 20);
 
         assertThat(page.getContent().get(0).getQuestionCount()).isZero();
     }
@@ -113,7 +114,7 @@ class SessionCatalogServiceTests {
     void getSessions_when_the_slice_is_empty_then_no_count_query_is_issued() {
         expectSlice(List.of(), 0);
 
-        SessionPageDto page = sessionCatalogService.getSessions(null, 0, 20);
+        SessionPageDto page = executeGetSessions(null, 0, 20);
 
         assertThat(page.getContent()).isEmpty();
         assertThat(page.isLast()).isTrue();
@@ -124,7 +125,7 @@ class SessionCatalogServiceTests {
     void getSessions_asks_the_repository_for_the_requested_slice() {
         expectSlice(List.of(), 0);
 
-        sessionCatalogService.getSessions(null, 3, 5);
+        executeGetSessions(null, 3, 5);
 
         assertThat(requestedPageable().getPageNumber()).isEqualTo(3);
         assertThat(requestedPageable().getPageSize()).isEqualTo(5);
@@ -134,7 +135,7 @@ class SessionCatalogServiceTests {
     void getSessions_caps_the_size_so_that_the_list_cannot_be_pulled_at_once() {
         expectSlice(List.of(), 0);
 
-        SessionPageDto page = sessionCatalogService.getSessions(null, 0, 5000);
+        SessionPageDto page = executeGetSessions(null, 0, 5000);
 
         assertThat(requestedPageable().getPageSize()).isEqualTo(SessionCatalogService.MAX_PAGE_SIZE);
         assertThat(page.getSize()).isEqualTo(SessionCatalogService.MAX_PAGE_SIZE);
@@ -194,6 +195,10 @@ class SessionCatalogServiceTests {
         QuizSession session = new QuizSession(publicId, name, null);
         ReflectionTestUtils.setField(session, "id", id);
         return session;
+    }
+
+    private SessionPageDto executeGetSessions(String search, int pageNumber, int size) {
+        return this.sessionCatalogService.getSessions(new SessionPageSearchParameter(search, pageNumber, size));
     }
 
     private static SessionQuestionCount questionCount(long sessionId, int questionCount) {

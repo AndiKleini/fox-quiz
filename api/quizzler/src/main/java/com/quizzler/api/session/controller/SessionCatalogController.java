@@ -2,6 +2,7 @@ package com.quizzler.api.session.controller;
 
 import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.dto.SessionPageDto;
+import com.quizzler.api.session.dto.SessionPageSearchParameter;
 import com.quizzler.api.session.service.SessionCatalogService;
 
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ public class SessionCatalogController {
             return ResponseEntity.badRequest().build();
         }
 
-        return ResponseEntity.ok(sessionCatalogService.getSessions(search, page, size));
+        return ResponseEntity.ok(sessionCatalogService.getSessions(new SessionPageSearchParameter(search, page, size)));
     }
 
     @GetMapping("/{publicId}/invitation")

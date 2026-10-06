@@ -14,6 +14,7 @@ import javax.persistence.criteria.Predicate;
 import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.dto.SessionPageDto;
+import com.quizzler.api.session.dto.SessionPageSearchParameter;
 import com.quizzler.api.session.repository.QuizSessionRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository.SessionQuestionCount;
 import org.springframework.data.domain.Page;
@@ -40,16 +41,16 @@ public class SessionCatalogService {
     }
 
     @Transactional(readOnly = true)
-    public SessionPageDto getSessions(String search, int page, int size) {
+    public SessionPageDto getSessions(SessionPageSearchParameter parameter) {
        
-        int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
+        int effectiveSize = Math.min(parameter.size(), MAX_PAGE_SIZE);
 
         Page<QuizSession> slice = quizSessionRepository.findAll(
-                matching(wordsOf(search)), PageRequest.of(page, effectiveSize));
+                matching(wordsOf(parameter.searchString())), PageRequest.of(parameter.page(), effectiveSize));
         Map<Long, Integer> questionCounts = questionCountsOf(slice.getContent());
 
         return new SessionPageDto(
-                page,
+                parameter.page(),
                 effectiveSize,
                 (int) slice.getTotalElements(),
                 slice.isLast(),
