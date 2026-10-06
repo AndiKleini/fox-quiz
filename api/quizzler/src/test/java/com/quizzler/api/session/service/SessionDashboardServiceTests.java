@@ -23,6 +23,7 @@ import com.quizzler.api.session.domain.question.SessionQuestion;
 import com.quizzler.api.session.dto.DashboardOptionDto;
 import com.quizzler.api.session.dto.DashboardQuestionDto;
 import com.quizzler.api.session.dto.DashboardQuestionPageDto;
+import com.quizzler.api.session.dto.DashboardQuestionPageParameter;
 import com.quizzler.api.session.dto.SessionDashboardDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.AnswerRepository.AnsweredQuestion;
@@ -122,7 +123,7 @@ class SessionDashboardServiceTests {
         expectQuestions(List.of(FIRST_QUESTION_ID), singlePickQuestion(FIRST_QUESTION_ID));
         expectNoAnswers(session, List.of(FIRST_QUESTION_ID));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         // the trainer names a question by its id and reads its wording once the entry is expanded
         assertThat(statistics.getQuestionId()).isEqualTo(FIRST_QUESTION_ID);
@@ -139,7 +140,7 @@ class SessionDashboardServiceTests {
                 singlePickQuestion(FIRST_QUESTION_ID), singlePickQuestion(THIRD_QUESTION_ID));
         expectNoAnswers(session, List.of(THIRD_QUESTION_ID, FIRST_QUESTION_ID));
 
-        DashboardQuestionPageDto page = sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 2);
+        DashboardQuestionPageDto page = executeGetQuestions(SESSION_PUBLIC_ID, 0, 2);
 
         assertThat(page.getPage()).isZero();
         assertThat(page.getSize()).isEqualTo(2);
@@ -157,7 +158,7 @@ class SessionDashboardServiceTests {
         expectQuestions(List.of(THIRD_QUESTION_ID), singlePickQuestion(THIRD_QUESTION_ID));
         expectNoAnswers(session, List.of(THIRD_QUESTION_ID));
 
-        DashboardQuestionPageDto page = sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 1, 2);
+        DashboardQuestionPageDto page = executeGetQuestions(SESSION_PUBLIC_ID, 1, 2);
 
         assertThat(page.isLast()).isTrue();
         assertThat(page.getContent())
@@ -169,7 +170,7 @@ class SessionDashboardServiceTests {
     void getQuestions_beyond_the_end_of_the_list_returns_an_empty_last_slice() {
         expectSession(session(FIRST_QUESTION_ID));
 
-        DashboardQuestionPageDto page = sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 7, 20);
+        DashboardQuestionPageDto page = executeGetQuestions(SESSION_PUBLIC_ID, 7, 20);
 
         assertThat(page.getContent()).isEmpty();
         assertThat(page.isLast()).isTrue();
@@ -190,7 +191,7 @@ class SessionDashboardServiceTests {
                 answer(2L, attempt(2L, session), FIRST_QUESTION_ID, SUBMITTED_AT, 1L),
                 answer(3L, attempt(3L, session), FIRST_QUESTION_ID, SUBMITTED_AT, 1L, 2L, 3L));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         assertThat(statistics.getAnswerCount()).isEqualTo(3);
         // the selection order does not matter, a partially correct answer counts as incorrect
@@ -209,7 +210,7 @@ class SessionDashboardServiceTests {
                 answer(1L, attempt, FIRST_QUESTION_ID, SUBMITTED_AT, 2L),
                 answer(2L, attempt, FIRST_QUESTION_ID, SUBMITTED_AT.plus(1, ChronoUnit.MINUTES), 1L));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         assertThat(statistics.getAnswerCount()).isEqualTo(1);
         assertThat(statistics.getCorrectCount()).isEqualTo(1);
@@ -231,7 +232,7 @@ class SessionDashboardServiceTests {
                 answer(2L, attempt(2L, session), FIRST_QUESTION_ID, SUBMITTED_AT, 2L),
                 answer(3L, attempt(3L, session), FIRST_QUESTION_ID, SUBMITTED_AT, 1L));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         // the distractor that lures the quizzers has to be visible as such
         assertThat(statistics.getOptions())
@@ -250,7 +251,7 @@ class SessionDashboardServiceTests {
                 singlePickQuestion(FIRST_QUESTION_ID, option(1L, IN_SOLUTION), option(2L, NOT_IN_SOLUTION)));
         expectNoAnswers(session, List.of(FIRST_QUESTION_ID));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         assertThat(statistics.getAnswerCount()).isZero();
         assertThat(statistics.getCorrectCount()).isZero();
@@ -270,7 +271,7 @@ class SessionDashboardServiceTests {
         expectAnswers(session, List.of(FIRST_QUESTION_ID),
                 answer(1L, attempt(1L, session), FIRST_QUESTION_ID, SUBMITTED_AT, 1L));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         assertThat(statistics.getType()).isEqualTo(QuestionKind.DECISION);
         assertThat(statistics.getPositiveCategory()).isEqualTo("is affected");
@@ -298,7 +299,7 @@ class SessionDashboardServiceTests {
                 // everything mapped to the second category, which is not the solution here
                 answer(3L, attempt(3L, session), FIRST_QUESTION_ID, SUBMITTED_AT));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         assertThat(statistics.getAnswerCount()).isEqualTo(3);
         assertThat(statistics.getCorrectCount()).isEqualTo(1);
@@ -316,7 +317,7 @@ class SessionDashboardServiceTests {
         expectQuestions(List.of(FIRST_QUESTION_ID), singlePickQuestion(FIRST_QUESTION_ID, option(1L, IN_SOLUTION)));
         expectNoAnswers(session, List.of(FIRST_QUESTION_ID));
 
-        DashboardQuestionDto statistics = onlyQuestionOf(sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20));
+        DashboardQuestionDto statistics = onlyQuestionOf(executeGetQuestions(SESSION_PUBLIC_ID, 0, 20));
 
         assertThat(statistics.getPositiveCategory()).isNull();
         assertThat(statistics.getNegativeCategory()).isNull();
@@ -329,32 +330,22 @@ class SessionDashboardServiceTests {
         expectQuestions(List.of(FIRST_QUESTION_ID), singlePickQuestion(FIRST_QUESTION_ID));
         expectNoAnswers(session, List.of(FIRST_QUESTION_ID));
 
-        DashboardQuestionPageDto page = sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 5000);
+        DashboardQuestionPageDto page = executeGetQuestions(SESSION_PUBLIC_ID, 0, 5000);
 
         assertThat(page.getSize()).isEqualTo(SessionDashboardService.MAX_PAGE_SIZE);
-    }
-
-    @Test
-    void getQuestions_rejects_a_negative_page() {
-        assertThatThrownBy(() -> sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, -1, 20))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void getQuestions_rejects_a_slice_size_below_one() {
-        assertThatThrownBy(() -> sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 0))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test
     void getQuestions_when_session_not_found_throws_404() {
         Mockito.when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> sessionDashboardService.getQuestions(SESSION_PUBLIC_ID, 0, 20))
+        assertThatThrownBy(() -> executeGetQuestions(SESSION_PUBLIC_ID, 0, 20))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    private DashboardQuestionPageDto executeGetQuestions(String sessionPublicId, int pageNumber, int size) {
+        return this.sessionDashboardService.getQuestions(new DashboardQuestionPageParameter(sessionPublicId, pageNumber, size));
     }
 
     private void expectSession(QuizSession session) {

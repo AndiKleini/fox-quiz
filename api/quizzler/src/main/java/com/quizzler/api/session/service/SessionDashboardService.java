@@ -16,6 +16,7 @@ import com.quizzler.api.session.domain.question.Solution;
 import com.quizzler.api.session.dto.DashboardOptionDto;
 import com.quizzler.api.session.dto.DashboardQuestionDto;
 import com.quizzler.api.session.dto.DashboardQuestionPageDto;
+import com.quizzler.api.session.dto.DashboardQuestionPageParameter;
 import com.quizzler.api.session.dto.SessionDashboardDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.AnswerRepository.AnsweredQuestion;
@@ -61,23 +62,17 @@ public class SessionDashboardService {
     }
 
     @Transactional(readOnly = true)
-    public DashboardQuestionPageDto getQuestions(String sessionPublicId, int page, int size) {
-        if (page < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must not be negative");
-        }
-        if (size < 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Size must be at least 1");
-        }
-        int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
+    public DashboardQuestionPageDto getQuestions(DashboardQuestionPageParameter parameter) {
+        int effectiveSize = Math.min(parameter.size(), MAX_PAGE_SIZE);
 
-        QuizSession session = requireSession(sessionPublicId);
+        QuizSession session = requireSession(parameter.sessionPublicId());
         List<Long> questionIds = session.getSpecification().getQuestionIds();
-        int fromIndex = (int) Math.min((long) page * effectiveSize, questionIds.size());
+        int fromIndex = (int) Math.min((long) parameter.page() * effectiveSize, questionIds.size());
         int toIndex = Math.min(fromIndex + effectiveSize, questionIds.size());
         List<Long> pageQuestionIds = questionIds.subList(fromIndex, toIndex);
 
         return new DashboardQuestionPageDto(
-                page,
+                parameter.page(),
                 effectiveSize,
                 questionIds.size(),
                 toIndex >= questionIds.size(),

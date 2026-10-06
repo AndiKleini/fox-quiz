@@ -1,8 +1,11 @@
 package com.quizzler.api.session.controller;
 
 import com.quizzler.api.session.dto.DashboardQuestionPageDto;
+import com.quizzler.api.session.dto.DashboardQuestionPageParameter;
 import com.quizzler.api.session.dto.SessionDashboardDto;
 import com.quizzler.api.session.service.SessionDashboardService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,10 +36,19 @@ public class SessionDashboardController {
 
     /** One slice of the question list, for the endless scrolling of the dashboard. */
     @GetMapping("/questions")
-    public DashboardQuestionPageDto getQuestions(
+    public ResponseEntity<DashboardQuestionPageDto> getQuestions(
             @PathVariable String publicId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + SessionDashboardService.DEFAULT_PAGE_SIZE) int size) {
-        return sessionDashboardService.getQuestions(publicId, page, size);
+
+        if (page < 0) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        if (size < 1) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return ResponseEntity.ok(sessionDashboardService.getQuestions(new DashboardQuestionPageParameter(publicId, page, size)));
     }
 }
