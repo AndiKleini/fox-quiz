@@ -124,6 +124,13 @@ public class SessionDashboardControllerTests {
     }
 
     @Test
+    public void getDashboard_of_an_unknown_session_does_not_echo_the_public_id_in_the_response(@Autowired WebTestClient webTestClient) {
+        webTestClient.get().uri(DASHBOARD_URI, "unknown-session").exchange()
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
+                .expectBody(String.class).isEqualTo("Session not found");
+    }
+
+    @Test
     public void getQuestions_returns_the_figures_of_the_questions_of_the_specification(@Autowired WebTestClient webTestClient) {
         QuizAttempt first = quizAttemptRepository.save(new QuizAttempt("attempt-1", session));
         QuizAttempt second = quizAttemptRepository.save(new QuizAttempt("attempt-2", session));
@@ -237,6 +244,13 @@ public class SessionDashboardControllerTests {
     public void getQuestions_when_session_not_exists_returns_404(@Autowired WebTestClient webTestClient) {
         webTestClient.get().uri(QUESTIONS_URI, "unknown-session").exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    public void getQuestions_of_an_unknown_session_does_not_echo_the_public_id_in_the_response(@Autowired WebTestClient webTestClient) {
+        webTestClient.get().uri(QUESTIONS_URI, "unknown-session").exchange()
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
+                .expectBody(String.class).isEqualTo("Session not found");
     }
 
     @Test

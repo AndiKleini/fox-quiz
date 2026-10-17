@@ -22,10 +22,8 @@ import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.AnswerRepository.AnsweredQuestion;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SessionDashboardService {
@@ -169,7 +167,6 @@ public class SessionDashboardService {
 
     private QuizSession requireSession(String sessionPublicId) {
         return quizSessionRepository.findByPublicId(sessionPublicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Session " + sessionPublicId + " not found"));
+                .orElseThrow(() -> new SessionNotFoundException(sessionPublicId));
     }
 }

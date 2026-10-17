@@ -36,9 +36,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.Mockito;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class SessionDashboardServiceTests {
@@ -108,12 +106,11 @@ class SessionDashboardServiceTests {
     }
 
     @Test
-    void getDashboard_when_session_not_found_throws_404() {
+    void getDashboard_when_session_not_found_throws_session_not_found() {
         Mockito.when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> sessionDashboardService.getDashboard(SESSION_PUBLIC_ID))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(SessionNotFoundException.class);
     }
 
     @Test
@@ -336,12 +333,11 @@ class SessionDashboardServiceTests {
     }
 
     @Test
-    void getQuestions_when_session_not_found_throws_404() {
+    void getQuestions_when_session_not_found_throws_session_not_found() {
         Mockito.when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> executeGetQuestions(SESSION_PUBLIC_ID, 0, 20))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(SessionNotFoundException.class);
     }
 
     private DashboardQuestionPageDto executeGetQuestions(String sessionPublicId, int pageNumber, int size) {
