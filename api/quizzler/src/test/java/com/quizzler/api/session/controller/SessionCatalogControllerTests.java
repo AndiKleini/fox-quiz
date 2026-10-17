@@ -193,7 +193,7 @@ public class SessionCatalogControllerTests {
     void search_matching_nothing_yields_an_empty_slice_with_a_total_of_zero() {
         session("s-1", "Alpha", 1);
 
-        SessionPageDto page = search("gibtesnicht");
+        SessionPageDto page = search("nonexisting");
 
         assertThat(page.getContent()).isEmpty();
         assertThat(page.getTotalElements()).isZero();
@@ -248,8 +248,15 @@ public class SessionCatalogControllerTests {
 
     @Test
     void getInvitation_of_an_unknown_session_is_not_found() {
-        webTestClient.get().uri("/session/{publicId}/invitation", "gibtesnicht").exchange()
+        webTestClient.get().uri("/session/{publicId}/invitation", "nonexisting").exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void getInvitation_of_an_unknown_session_does_not_echo_the_public_id_in_the_response() {
+        webTestClient.get().uri("/session/{publicId}/invitation", "nonexisting").exchange()
+                .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
+                .expectBody(String.class).isEqualTo("Session not found");
     }
 
     @Test

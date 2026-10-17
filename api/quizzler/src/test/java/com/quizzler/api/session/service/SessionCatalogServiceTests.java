@@ -26,9 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The parts of the session list (REQ_7) that are decided in Java: the slice guards, the wire
@@ -165,12 +163,11 @@ class SessionCatalogServiceTests {
     }
 
     @Test
-    void getSession_when_the_session_does_not_exist_throws_404() {
+    void getSession_when_the_session_does_not_exist_throws_session_not_found() {
         Mockito.when(quizSessionRepository.findByPublicId("gibtesnicht")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> sessionCatalogService.getSession("gibtesnicht"))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+                .isInstanceOf(SessionNotFoundException.class);
     }
 
     private void expectSlice(List<QuizSession> sessions, long totalElements) {

@@ -20,10 +20,8 @@ import com.quizzler.api.session.repository.QuizSessionRepository.SessionQuestion
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SessionCatalogService {
@@ -65,8 +63,7 @@ public class SessionCatalogService {
     @Transactional(readOnly = true)
     public SessionListItemDto getSession(String publicId) {
         QuizSession session = quizSessionRepository.findByPublicId(publicId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Session " + publicId + " not found"));
+                .orElseThrow(() -> new SessionNotFoundException(publicId));
         return new SessionListItemDto(
                 session.getPublicId(),
                 session.getName(),
