@@ -2,6 +2,7 @@ package com.quizzler.api.session.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -122,20 +123,19 @@ class QuizAttemptServiceTests {
     }
 
     @Test
-    void getAttempt_leaves_out_the_ids_of_the_specification_without_a_question() {
-        List<Long> questionIds = List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID);
+    void getAttempt_specification_contains_questions_without_a_question_throws() {
+        long nonExistingQuestionId = FIRST_QUESTION_ID;
+        List<Long> questionIds = List.of(nonExistingQuestionId, SECOND_QUESTION_ID);
         QuizSession session = new QuizSession(SESSION_PUBLIC_ID, new QuizSpecification(questionIds));
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt)).thenReturn(List.of());
         when(questionLookup.findKinds(questionIds)).thenReturn(singlePickQuestions(SECOND_QUESTION_ID));
 
-        QuizAttemptDto dto = quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID);
-
-        assertThat(dto)
-                .usingRecursiveComparison()
-                .isEqualTo(new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, false,
-                        List.of(descriptor(SECOND_QUESTION_ID))));
+        QuestionNotFoundException notFoundException = assertThrows(
+                QuestionNotFoundException.class, 
+                () -> quizAttemptService.getAttempt(SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID));
+        assertThat(notFoundException.getMessage()).contains(String.valueOf(nonExistingQuestionId));
     }
 
     @Test

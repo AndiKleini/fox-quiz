@@ -2,8 +2,10 @@ package com.quizzler.api.session.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 import com.quizzler.api.session.domain.Answer;
@@ -16,6 +18,7 @@ import com.quizzler.api.session.dto.QuizAttemptDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -82,9 +85,14 @@ public class QuizAttemptService {
 
     private List<QuestionDescriptorDto> toQuestionDescriptors(List<Long> questionIds) {
         Map<Long, QuestionKind> kindsById = questionLookup.findKinds(questionIds);
-        return questionIds.stream()
-                .filter(kindsById::containsKey)
-                .map(questionId -> new QuestionDescriptorDto(questionId, kindsById.get(questionId)))
-                .collect(Collectors.toList());
+        List<Long> missing = questionIds.stream().
+            filter(id -> kindsById.get(id) == null).toList();
+        if (!missing.isEmpty()) {
+            throw new QuestionNotFoundException(
+                    missing.stream().map(String::valueOf).collect(Collectors.joining(", ")));
+        }
+        return questionIds.stream().
+            map(id -> new QuestionDescriptorDto(id, kindsById.get(id))).
+            toList();
     }
 }
