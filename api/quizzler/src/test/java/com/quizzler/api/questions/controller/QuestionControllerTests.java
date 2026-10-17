@@ -117,4 +117,16 @@ public class QuestionControllerTests {
         webTestClient.get().uri("/question/{id}", missingId).exchange()
                 .expectStatus().isNotFound();
     }
+
+    @Test
+    public void getSinglePickQuestion_when_not_exists_then_the_error_does_not_echo_the_request_path(@Autowired WebTestClient webTestClient) {
+        long missingId = seededQuestionId + 9999L;
+
+        webTestClient.get().uri("/question/{id}", missingId).exchange()
+                .expectStatus().isNotFound()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(404)
+                .jsonPath("$.path").doesNotExist()
+                .jsonPath("$.message").doesNotExist();
+    }
 }

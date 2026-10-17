@@ -279,6 +279,15 @@ public class SessionCatalogControllerTests {
     }
 
     @Test
+    void getSessions_when_the_page_is_not_a_number_then_the_error_does_not_echo_the_request_path() {
+        webTestClient.get().uri(SESSIONS_URI + "?page=abc").exchange()
+                .expectStatus().isEqualTo(HttpStatus.BAD_REQUEST)
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(400)
+                .jsonPath("$.path").doesNotExist();
+    }
+
+    @Test
     void getSessions_when_the_size_is_not_positive_then_it_is_rejected() {
         webTestClient.get().uri(SESSIONS_URI + "?size=0").exchange()
                 .expectStatus().isEqualTo(HttpStatus.BAD_REQUEST);
