@@ -27,7 +27,7 @@ public class QuizAttemptExceptionHandler {
 
     @ExceptionHandler (QuestionIsNotPartOfSpecificationException.class)
     public ResponseEntity<String> handleQuestionIsNotPartOfSpecification(QuestionIsNotPartOfSpecificationException ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Question is not in specification");     
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Question is not in specification");     
     }
 
     @ExceptionHandler(SessionNotFoundException.class)

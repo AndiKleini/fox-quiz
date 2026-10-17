@@ -5,12 +5,6 @@ suggested order of implementation. Each task names the quality goal it serves.
 
 ## P1 – Correctness and security
 
-### Map client-caused errors to 4xx instead of 500 (Correctness)
-- **Problem:** `QuestionIsNotPartOfSpecificationException` and
-  `QuestionInAttemptNotFoundException` are caused by a client submitting an invalid question id,
-  but `QuizAttemptExceptionHandler` maps both to `500 Internal Server Error`.
-- **Proposal:** Map them to a 4xx status (e.g. `404` or `422`) and adapt the controller tests.
-
 ### Remove the request path from the default error response (Security)
 - **Problem:** Spring Boot's default error body contains a `path` field that echoes the request
   URI, including client-supplied ids. This affects every error not handled by one of our
@@ -111,7 +105,11 @@ suggested order of implementation. Each task names the quality goal it serves.
   the application service.
 - Remove the HTTP status codes from the `QuizAttemptService`. The service throws domain
   exceptions which are mapped to status codes by the `QuizAttemptExceptionHandler`.
-- Remove the HTTP status codes from the `QuizSessionService`. The service throws domain
+- Remove the HTTP status codes from the `QuizSessionSer
+
+### Map client-caused errors to 4xx instead of 500 (Correctness)
+- **Problem:** `QuestionIsNotPartOfSpecificationException` and
+  `QuestionInAttemptNotFoundException` are caused by a client submitting an invalid question idvice`. The service throws domain
   exceptions which are mapped to status codes by the `QuizSessionExceptionHandler`.
 - Make the design of the decision questions nicer.
 - OBSOLETE (will be realized via the question file upload feature): Use a `QuestionFactory` in
@@ -121,3 +119,6 @@ suggested order of implementation. Each task names the quality goal it serves.
   whose question no longer exists. An attempt then shows fewer questions than its specification
   defines, and the inconsistency goes unnoticed.
   **Proposal:** Raise a dedicated domain exception and map it in `QuizAttemptExceptionHandler`.
+- Map a submitted question outside the specification to `422 Unprocessable Entity` instead of
+  `500`. `QuestionInAttemptNotFoundException` stays `500`, as it signals a server-side
+  inconsistency.
