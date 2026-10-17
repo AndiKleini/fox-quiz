@@ -110,7 +110,7 @@ public class QuizAttemptControllerTests {
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
                 .expectBody(String.class)
-                .isEqualTo("Session " + SESSION_PUBLIC_ID + " not found");
+                .isEqualTo("Session not found");
     }
 
     @Test
@@ -122,7 +122,7 @@ public class QuizAttemptControllerTests {
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
                 .expectBody(String.class)
-                .isEqualTo("Quiz specification for session " + SESSION_PUBLIC_ID + " has no questions");
+                .isEqualTo("Quiz specification has no questions");
     }
 
     @Test
@@ -172,7 +172,7 @@ public class QuizAttemptControllerTests {
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
                 .expectBody(String.class)
-                .isEqualTo("Attempt " + ATTEMPT_PUBLIC_ID + " not found");
+                .isEqualTo("Attempt not found");
     }
 
     @Test
@@ -184,7 +184,7 @@ public class QuizAttemptControllerTests {
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
                 .expectBody(String.class)
-                .isEqualTo("Attempt " + ATTEMPT_PUBLIC_ID + " does not belong to session " + SESSION_PUBLIC_ID);
+                .isEqualTo("Attempt does not belong to session");
     }
 
     @Test

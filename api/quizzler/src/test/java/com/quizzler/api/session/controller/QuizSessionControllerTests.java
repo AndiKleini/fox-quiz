@@ -76,6 +76,6 @@ public class QuizSessionControllerTests {
         webTestClient.get().uri(SESSION + "/{publicId}", SESSION_PUBLIC_ID).exchange()
                 .expectStatus().isNotFound()
                 .expectBody(String.class)
-                .isEqualTo("Session " + SESSION_PUBLIC_ID + " not found");
+                .isEqualTo("Session not found");
     }
 }

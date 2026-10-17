@@ -13,7 +13,7 @@ public class QuizSessionExceptionHandler {
 
     @ExceptionHandler(SessionNotFoundException.class)
     public ResponseEntity<String> handleSessionNotFound(SessionNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
     }
 
     @ExceptionHandler(QuizSpecificationNotAvailableException.class)

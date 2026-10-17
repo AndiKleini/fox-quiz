@@ -17,31 +17,31 @@ public class QuizAttemptExceptionHandler {
 
     @ExceptionHandler(AttemptNotFoundException.class)
     public ResponseEntity<String> handleAttemptNotFound(AttemptNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Attempt not found");
     }
 
     @ExceptionHandler(QuestionInAttemptNotFoundException.class)
     public ResponseEntity<String> handleQuestionInAttemptNotFound(QuestionInAttemptNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Question not found in attempt");
     }
 
     @ExceptionHandler (QuestionIsNotPartOfSpecificationException.class)
     public ResponseEntity<String> handleQuestionIsNotPartOfSpecification(QuestionIsNotPartOfSpecificationException ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ex.getMessage());     
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Question is not in specification");     
     }
 
     @ExceptionHandler(SessionNotFoundException.class)
     public ResponseEntity<String> handleSessionNotFound(SessionNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
     }
 
     @ExceptionHandler(EmptyQuizSpecificationException.class)
     public ResponseEntity<String> handleEmptyQuizSpecification(EmptyQuizSpecificationException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body("Quiz specification has no questions");
     }
 
     @ExceptionHandler(AttemptIsNotPartOfSessionException.class)
     public ResponseEntity<String> handleAttemptIsNotPartOfSession(AttemptIsNotPartOfSessionException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Attempt does not belong to session");
     }
 }
