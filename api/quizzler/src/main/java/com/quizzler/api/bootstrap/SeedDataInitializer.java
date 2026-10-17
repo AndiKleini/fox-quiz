@@ -168,7 +168,11 @@ public class SeedDataInitializer implements CommandLineRunner {
     }
 
     private static QuestionType typeOf(QuestionDto dto) {
-        return dto.type == null ? QuestionType.SINGLE_PICK : QuestionType.valueOf(dto.type);
+        try {
+          return QuestionType.valueOf(dto.type);
+        } catch (IllegalArgumentException e) {
+          throw new IllegalStateException("Question '" + dto.title + "' has an unknown type " + dto.type, e);
+      }
     }
 
     /**
@@ -176,6 +180,9 @@ public class SeedDataInitializer implements CommandLineRunner {
      * correct options than intended, so the seed data is rejected instead.
      */
     private static void validate(QuestionDto dto) {
+        if (dto.type == null) {
+          throw new IllegalStateException("Question '" + dto.title + "' declares no type");
+        }
         QuestionType type = typeOf(dto);
         if (dto.correctOptions == null) {
             throw new IllegalStateException("Question '" + dto.title + "' declares no correctOptions");
