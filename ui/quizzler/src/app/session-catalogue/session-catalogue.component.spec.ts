@@ -1,10 +1,13 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { SessionCatalogueComponent } from './session-catalogue.component';
 import { SessionCatalogueService } from '../services/session-catalogueservice';
 import { SessionListItem } from '../entities/sessionlistitem';
 import { SessionPage } from '../entities/sessionpage';
+
+/** How long the search waits for the trainer to stop typing. */
+const DEBOUNCE_MS = 300;
 
 describe('SessionCatalogueComponent', () => {
   let fixture: ComponentFixture<SessionCatalogueComponent>;
@@ -64,29 +67,31 @@ describe('SessionCatalogueComponent', () => {
     expect(service.getSessions).toHaveBeenCalledTimes(2);
   });
 
-  it('search_restarts_the_list_at_the_first_slice_with_the_term', () => {
+  it('search_restarts_the_list_at_the_first_slice_with_the_term', fakeAsync(() => {
     const service = catalogueReturning(firstPage(), matchPage());
     setupWith(service);
 
-    component.search('workshop');
+    type('workshop');
+    tick(DEBOUNCE_MS);
     fixture.detectChanges();
 
     expect(service.getSessions).toHaveBeenNthCalledWith(2, 'workshop', 0);
     // the entries of the previous term are dropped, not filtered
     expect(component.sessions().map(session => session.publicId)).toEqual(['workshop']);
-  });
+  }));
 
-  it('search_when_nothing_matches_then_the_term_is_named_in_the_empty_result', () => {
+  it('search_when_nothing_matches_then_the_term_is_named_in_the_empty_result', fakeAsync(() => {
     setupWith(catalogueReturning(firstPage(), emptyPage()));
 
-    component.search('gibtesnicht');
+    type('gibtesnicht');
+    tick(DEBOUNCE_MS);
     fixture.detectChanges();
 
     expect(component.isWithoutMatch()).toBe(true);
     expect(component.isWithoutSessions()).toBe(false);
     expect(text()).toContain('Keine Session gefunden');
     expect(text()).toContain('gibtesnicht');
-  });
+  }));
 
   it('load_when_no_session_exists_at_all_then_that_is_distinguishable_from_no_match', () => {
     setupWith(catalogueReturning(emptyPage()));
@@ -96,15 +101,17 @@ describe('SessionCatalogueComponent', () => {
     expect(text()).toContain('Es gibt noch keine Session');
   });
 
-  it('search_discards_a_slice_that_arrives_for_a_term_the_trainer_has_changed', () => {
+  it('search_discards_a_slice_that_arrives_for_a_term_the_trainer_has_changed', fakeAsync(() => {
     const slow = new Subject<SessionPage>();
     const service = catalogueReturning(firstPage());
     setupWith(service);
 
     (service.getSessions as jest.Mock).mockReturnValueOnce(slow);
-    component.search('work');
+    type('work');
+    tick(DEBOUNCE_MS);
     (service.getSessions as jest.Mock).mockReturnValueOnce(of(matchPage()));
-    component.search('workshop');
+    type('workshop');
+    tick(DEBOUNCE_MS);
 
     // the answer for 'work' arrives late - nobody is looking at that term any more
     slow.next(new SessionPage(0, 20, 1, true, [new SessionListItem('veraltet', 'Veraltet', 1)]));
@@ -112,7 +119,47 @@ describe('SessionCatalogueComponent', () => {
 
     expect(component.sessions().map(session => session.publicId)).toEqual(['workshop']);
     expect(text()).not.toContain('Veraltet');
-  });
+  }));
+
+  it('search_while_the_trainer_is_typing_then_only_the_final_term_is_requested', fakeAsync(() => {
+    const service = catalogueReturning(firstPage(), matchPage());
+    setupWith(service);
+
+    type('w');
+    tick(DEBOUNCE_MS - 1);
+    type('work');
+    tick(DEBOUNCE_MS - 1);
+    type('workshop');
+    tick(DEBOUNCE_MS - 1);
+
+    // every keystroke restarted the wait - nothing beyond the first slice has been sent yet
+    expect(service.getSessions).toHaveBeenCalledTimes(1);
+
+    tick(1);
+    expect(service.getSessions).toHaveBeenCalledTimes(2);
+    expect(service.getSessions).toHaveBeenLastCalledWith('workshop', 0);
+  }));
+
+  it('load_requests_the_first_slice_only_once', fakeAsync(() => {
+    const service = catalogueReturning(firstPage());
+    setupWith(service);
+
+    tick(DEBOUNCE_MS);
+
+    // the initial empty term must not pass the debounce as a second search
+    expect(service.getSessions).toHaveBeenCalledTimes(1);
+  }));
+
+  it('search_when_the_term_is_typed_back_to_the_shown_one_then_no_request_is_sent', fakeAsync(() => {
+    const service = catalogueReturning(firstPage());
+    setupWith(service);
+
+    type('x');
+    type('');
+    tick(DEBOUNCE_MS);
+
+    expect(service.getSessions).toHaveBeenCalledTimes(1);
+  }));
 
   it('scroll_when_the_sentinel_is_still_visible_after_a_slice_then_loading_continues', () => {
     const observers = FakeIntersectionObserver.install();
@@ -215,6 +262,15 @@ describe('SessionCatalogueComponent', () => {
 
   function text(): string {
     return fixture.nativeElement.textContent ?? '';
+  }
+
+  /** Types into the search field as the trainer would - the term still has to pass the debounce. */
+  function type(term: string): void {
+    const input = element<HTMLInputElement>('.search-input')!;
+    input.value = term;
+    input.dispatchEvent(new Event('input'));
+    // toObservable emits from an effect, which runs during change detection
+    fixture.detectChanges();
   }
 });
 

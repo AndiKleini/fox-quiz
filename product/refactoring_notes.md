@@ -5,22 +5,6 @@ suggested order of implementation. Each task names the quality goal it serves.
 
 ## P1 – Correctness and security
 
-### Remove the request path from the default error response (Security)
-- **Problem:** Spring Boot's default error body contains a `path` field that echoes the request
-  URI, including client-supplied ids. This affects every error not handled by one of our
-  exception handlers (e.g. the `QuestionController` 404, validation errors, unhandled 500s).
-- **Proposal:** Provide a custom `ErrorAttributes` bean that drops `path`.
-
-### Clarify the default question type in the seed data (Maintainability)
-- **Problem:** `SeedDataInitializer.typeOf(QuestionDto)` maps a missing `type` to `SINGLE_PICK`.
-  A silent default hides malformed seed data.
-- **Proposal:** Verify why the default exists; either reject a missing type or document the rule.
-
-### Debounce the session search (Performance/UX)
-- **Problem:** Every keystroke in the session catalogue search triggers a request. Stale
-  responses are already discarded, but the requests are still sent.
-- **Proposal:** Add a debounce time to the search input.
-
 ## P2 – Structural enablers
 
 ### Introduce schema migrations (Maintainability)
@@ -122,3 +106,12 @@ suggested order of implementation. Each task names the quality goal it serves.
 - Map a submitted question outside the specification to `422 Unprocessable Entity` instead of
   `500`. `QuestionInAttemptNotFoundException` stays `500`, as it signals a server-side
   inconsistency.
+- Remove the request path from the default error response. A custom `ErrorAttributes` bean
+  (`ErrorAttributesConfig`) drops `path`, so errors not handled by our exception handlers no
+  longer echo the request URI.
+- Reject seed questions without a type. `SeedDataInitializer.typeOf(QuestionDto)` no longer maps
+  a missing `type` to `SINGLE_PICK`.
+- Debounce the session search (Performance/UX)
+  **Problem:** Every keystroke in the session catalogue search triggers a request. Stale
+  responses are already discarded, but the requests are still sent.
+- **Proposal:** Add a debounce time to the search input.

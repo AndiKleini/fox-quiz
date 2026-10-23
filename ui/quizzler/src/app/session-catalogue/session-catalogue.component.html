@@ -5,7 +5,7 @@
     <span class="search-label">Session suchen</span>
     <input type="search" class="search-input" [value]="searchTerm()"
            placeholder="Name oder Id"
-           (input)="search($any($event.target).value)" />
+           (input)="searchTerm.set($any($event.target).value)" />
   </label>
 
   @if (isLoading()) {

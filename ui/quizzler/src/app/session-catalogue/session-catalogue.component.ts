@@ -1,9 +1,9 @@
 import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { catchError, debounceTime, filter, Observable, of } from 'rxjs';
 import { SessionListItem } from '../entities/sessionlistitem';
 import { SessionCatalogueService } from '../services/session-catalogueservice';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 
 /**
  * The trainer's list of all sessions (REQ_7) - the page from which a session's statistics
@@ -38,6 +38,7 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
   /** The term the outstanding request was issued for - a slice for any other one is stale. */
   private requestedTerm = '';
   private destroyRef = inject(DestroyRef);
+  private searchTerm$: Observable<string>;
 
   /**
    * Where the statistics link of an entry points. A route rather than a fixed path so that
@@ -67,6 +68,12 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => this.observeSentinel(this.sentinel()?.nativeElement));
+    this.searchTerm$ = toObservable(this.searchTerm).pipe(
+        debounceTime(300),
+        filter(term => term !== this.requestedTerm), 
+        // only proceed if the new search term is distinct from the previous one
+        takeUntilDestroyed(this.destroyRef));
+    this.searchTerm$.subscribe((searchText) => this.search(searchText));
   }
 
   ngOnInit(): void {
@@ -82,7 +89,6 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
    * filtered, because the term is answered by the API over all sessions.
    */
   public search(term: string): void {
-    this.searchTerm.set(term);
     this.sessions.set([]);
     this.isListComplete.set(false);
     this.isLoading.set(true);
@@ -100,7 +106,7 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
     if (this.isLoadingMore() || this.isListComplete()) {
       return;
     }
-    this.request(this.searchTerm(), this.nextPage);
+    this.request(this.requestedTerm, this.nextPage);
   }
 
   private request(term: string, page: number): void {
