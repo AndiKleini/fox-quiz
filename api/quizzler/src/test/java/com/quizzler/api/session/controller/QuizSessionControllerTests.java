@@ -7,6 +7,7 @@ import java.util.List;
 import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.dto.QuizSessionDto;
+import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.repository.QuizSessionRepository;
 import com.quizzler.api.session.repository.QuizSpecificationRepository;
 
@@ -63,11 +64,11 @@ public class QuizSessionControllerTests {
     @Test
     public void getSession_when_exists_returns_dto_without_specification(@Autowired WebTestClient webTestClient) {
         quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
-        QuizSessionDto expected = new QuizSessionDto(SESSION_PUBLIC_ID);
+        SessionListItemDto expected = new SessionListItemDto(SESSION_PUBLIC_ID, null, 1);
 
         webTestClient.get().uri(SESSION + "/{publicId}", SESSION_PUBLIC_ID).exchange()
                 .expectStatus().isOk()
-                .expectBody(QuizSessionDto.class)
+                .expectBody(SessionListItemDto.class)
                 .value(dto -> assertThat(dto).usingRecursiveComparison().isEqualTo(expected));
     }
 

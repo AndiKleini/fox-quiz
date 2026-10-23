@@ -7,23 +7,15 @@ suggested order of implementation. Each task names the quality goal it serves.
 
 ## P2 – Structural enablers
 
-### Introduce schema migrations (Maintainability)
+### (Will be done before initial deployment to be prepared for changes) Introduce schema migrations (Maintainability) 
 - **Problem:** The schema is managed by `spring.jpa.hibernate.ddl-auto=update`, which can neither
   drop tables or columns nor backfill data.
 - **Proposal:** Introduce Flyway with a baseline of the current schema.
 - **Enables:** All tasks below that change the schema.
 
-### Model the session catalogue as a dedicated entity (Maintainability)
-- **Problem:** `QuizSessionController` and `SessionCatalogController` share the `/session`
-  resource, so they can interfere with each other (e.g. a shared exception handler, a test
-  guarding against colliding routes).
-- **Proposal:** Introduce a dedicated session catalogue entity with its own resource.
-- **Depends on:** Schema migrations.
-
 ### Verify whether the table `quiz_specification` is necessary (Maintainability)
 - **Problem:** The table contains only an id.
-- **Proposal:** Decide together with the session catalogue entity, since both reshape the
-  session model.
+- **Proposal:** Decide whether the specification can be folded into the session.
 - **Depends on:** Schema migrations.
 
 ### Store the completion of an attempt explicitly (Maintainability/Performance)
@@ -49,7 +41,7 @@ suggested order of implementation. Each task names the quality goal it serves.
 - **Problem:** The attempt context knows the type of each question.
 - **Proposal:** Reveal the type only when the question itself is fetched, by a context other
   than the attempt context. Requires refactoring in both UI and API.
-- **Depends on:** Session catalogue entity and the `quiz_specification` decision.
+- **Depends on:** The `quiz_specification` decision.
 
 ### Identify correct options by id in the seed JSON (Maintainability)
 - **Problem:** Correct options are matched against options by their text.
@@ -70,8 +62,7 @@ suggested order of implementation. Each task names the quality goal it serves.
   runtime view.
 
 ### Consolidate the `SessionNotFoundException` mappings (Maintainability)
-- **Problem:** The exception is mapped in four exception handlers.
-- **Depends on:** Session catalogue entity.
+- **Problem:** The exception is mapped in three exception handlers.
 
 ### Use English-only test data and fix test names (Maintainability)
 - **Problem:** Some API tests still use German test data (e.g. `gibtesnicht`), and
@@ -90,9 +81,8 @@ suggested order of implementation. Each task names the quality goal it serves.
 - Remove the HTTP status codes from the `QuizAttemptService`. The service throws domain
   exceptions which are mapped to status codes by the `QuizAttemptExceptionHandler`.
 - Remove the HTTP status codes from the `QuizSessionSer
-
-### Map client-caused errors to 4xx instead of 500 (Correctness)
-- **Problem:** `QuestionIsNotPartOfSpecificationException` and
+- ### Map client-caused errors to 4xx instead of 500 (Correctness)
+  **Problem:** `QuestionIsNotPartOfSpecificationException` and
   `QuestionInAttemptNotFoundException` are caused by a client submitting an invalid question idvice`. The service throws domain
   exceptions which are mapped to status codes by the `QuizSessionExceptionHandler`.
 - Make the design of the decision questions nicer.
@@ -115,3 +105,8 @@ suggested order of implementation. Each task names the quality goal it serves.
   **Problem:** Every keystroke in the session catalogue search triggers a request. Stale
   responses are already discarded, but the requests are still sent.
 - **Proposal:** Add a debounce time to the search input.
+- Merge the session catalogue into the session resource (Maintainability). `GET /session/{publicId}`
+  returns the list-item shape (`publicId`, `name`, `questionCount`), `/invitation` is removed, and
+  `SessionCatalogController` and `SessionCatalogExceptionHandler` are merged into
+  `QuizSessionController` and `QuizSessionExceptionHandler`. The collision test is deleted. See the
+  ADR on the session resource in the architecture documentation.

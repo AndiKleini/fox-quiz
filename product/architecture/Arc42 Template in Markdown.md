@@ -913,7 +913,7 @@ Design Decisions
 
     *Consequences.* The trainer-facing surface is one controller class, so REQ_8 protects it by class or path in one place, and nothing quizzer-facing has to change. `SessionDashboardService` is the single home of the counting rules and is unit-testable without a database. Three costs are accepted. The client pays two requests to render the first screen. The summary counts finished attempts by grouping `(attempt, question)` pairs of the whole session in memory, which is bounded by attempts × questions and is the figure to revisit first if a session ever grows past a training group. And a question id in the specification that resolves to no question is skipped in the content while `totalElements` still counts it, so a page can be shorter than its size — the same tolerance `QuizAttemptService` already applies to a specification whose ids are soft references.
 
-- **ADR: the session list of REQ_7 is served by its own trainer-facing controller and service over the existing session entity and repository, not by extending `QuizSessionController`.** *(accepted, 2026-08-24 — REQ_7)*
+- **ADR: the session list of REQ_7 is served by its own trainer-facing controller and service over the existing session entity and repository, not by extending `QuizSessionController`.** *(accepted, 2026-08-24 — REQ_7; superseded 2026-10-23 by the ADR on the session resource below)*
 
     *Context.* [REQ_7](../requirements/REQ_7_Find_And_Navigate_To_Statistics_Session.md) adds a page that lists all sessions with label, public id and question count, searchable and loaded incrementally, from which the trainer reaches the dashboard of [REQ_5](../requirements/REQ_5_Session_Dashboard.md) and, once it exists, the publish view of REQ_9. The session already has a controller and a service: `QuizSessionController` exposes `POST /session` and `GET /session/{publicId}`, and the latter is part of the quiz-taking flow that [REQ_8](../requirements/REQ_8_Trainer_Access_Control.md) explicitly requires to stay reachable without any authentication. The session list is its opposite — it discloses every quiz link of the installation at once and is trainer-only. Both are about the same noun, which is what makes the question "extend or add?" worth deciding rather than defaulting.
 
@@ -958,6 +958,24 @@ Design Decisions
     - No extra round-trip to the database and no retry logic when an entity is created.
     - The primary key constraint is the only safety net. In the unlikely event of a collision, the insert fails and the request returns an error. No data is overwritten.
     - Revisit this decision if ids are ever generated outside the JVM or at a much higher volume.
+
+- **ADR: a session is served as one resource with one representation by `QuizSessionController`; the session catalogue is a UI concept, not an API resource.** *(accepted, 2026-10-23 — maintenance; supersedes the REQ_7 ADR above)*
+
+    *Context.* The REQ_7 ADR split the session endpoints by audience: `SessionCatalogController` served the trainer's list (`GET /session`) and, for REQ_9, a single session as `GET /session/{publicId}/invitation`, while `QuizSessionController` kept `POST /session` and the quizzer's `GET /session/{publicId}` with the `publicId`-only `QuizSessionDto`. Both controllers were mapped to `/session`. In practice the split caused friction instead of isolation: the same session had two representations under two paths, `SessionNotFoundException` was mapped by two exception handlers that each had to be scoped to one controller, and a test had to guard that `/session/{publicId}/invitation` and `/session/{publicId}` did not collide. Modelling the catalogue as an entity of its own was considered and rejected, because it owns no data: every field of a catalogue entry is read from `quiz_session` and `quiz_specification`. The catalogue exists only as a page of the UI; the API needs sessions, and `GET /session` already is their collection.
+
+    *Decision.* One resource, one controller, one representation of a single session.
+    - `QuizSessionController` serves `POST /session`, `GET /session` (the paged, searchable list) and `GET /session/{publicId}`. `SessionCatalogController` and `SessionCatalogExceptionHandler` are removed; `QuizSessionExceptionHandler` maps the errors of the whole resource.
+    - `GET /session/{publicId}` returns the list-item shape `SessionListItemDto` (`publicId`, `name`, `questionCount`), so an entry of the list and a single session look the same. `/session/{publicId}/invitation` is removed; the publish view of REQ_9 reads `GET /session/{publicId}`. `POST /session` still returns `QuizSessionDto`.
+    - The services stay split by responsibility, not by audience: `QuizSessionService` creates sessions, `SessionCatalogService` reads them (the list and the single session). Both stay in the *session* context.
+    - No entity, table or schema change is involved.
+
+    *Alternatives.* **Extending `QuizSessionDto` with `name` and `questionCount`** and dropping `SessionListItemDto` would leave a single DTO for every session payload, including the response of `POST /session`. It was rejected for now because it rewrites the list contract and most of its tests for no behavioural gain. **A dedicated catalogue resource** (e.g. `/catalogue/sessions`) or a catalogue package was rejected: it would separate a read view from the session it belongs to, and the packages of `quizzler-api` stand for bounded contexts.
+
+    *Consequences.*
+    - The quizzer's `GET /session/{publicId}` now also carries the session's `name` and `questionCount`. REQ_8 protects the solutions and the list of all sessions; the name of the one session a quizzer already holds the link to is neither. The quiz flow reads only `publicId` and is unaffected.
+    - REQ_8 stays enforceable by path and method: the trainer-only list is exactly `GET /session`, while `GET /session/{publicId}` and `POST /session/{publicId}/attempt…` stay public. The REQ_7 ADR's option of protecting trainer endpoints by moving a whole controller below a prefix no longer applies to the list; moving it below a prefix later means taking it out of `QuizSessionController` again.
+    - The *Alternatives* of the bounded-context ADR above refer to the REQ_7 ADR for the split by audience into separate controller classes. For the session list this no longer holds; the dashboard keeps its own `SessionDashboardController`.
+    - `SessionCatalogControllerTests` keeps its name for the end-to-end tests of the list and of the single session, although the controller it is named after no longer exists.
 
 Quality Requirements 
 ====================

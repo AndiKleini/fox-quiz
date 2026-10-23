@@ -31,13 +31,6 @@ public class QuizSessionService {
         return toDto(quizSessionRepository.save(session));
     }
 
-    @Transactional(readOnly = true)
-    public QuizSessionDto getSession(String publicId) {
-        QuizSession session = quizSessionRepository.findByPublicId(publicId)
-                .orElseThrow(() -> new SessionNotFoundException(publicId));
-        return toDto(session);
-    }
-
     private QuizSessionDto toDto(QuizSession session) {
         return new QuizSessionDto(session.getPublicId());
     }

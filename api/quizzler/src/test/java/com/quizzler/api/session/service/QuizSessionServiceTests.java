@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.util.Optional;
 
 import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.domain.QuizSpecification;
@@ -23,7 +22,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class QuizSessionServiceTests {
 
-    private static final String SESSION_PUBLIC_ID = "11111111-2222-3333-4444-555555555555";
     private static final long SEEDED_QUESTION_ID = 42L;
 
     @Mock
@@ -52,26 +50,5 @@ class QuizSessionServiceTests {
 
         assertThatThrownBy(() -> quizSessionService.createSession())
                 .isInstanceOf(QuizSpecificationNotAvailableException.class);
-    }
-
-    @Test
-    void getSession_which_exists_is_returned() {
-        QuizSpecification specification = new QuizSpecification(List.of(SEEDED_QUESTION_ID));
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, specification);
-        when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.of(session));
-        QuizSessionDto expected = new QuizSessionDto(SESSION_PUBLIC_ID);
-
-        QuizSessionDto dto = quizSessionService.getSession(SESSION_PUBLIC_ID);
-
-        assertThat(dto).usingRecursiveComparison()
-                .isEqualTo(expected);
-    }
-
-    @Test
-    void getSession_when_not_exists_throws() {
-        when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> quizSessionService.getSession(SESSION_PUBLIC_ID))
-                .isInstanceOf(SessionNotFoundException.class);
     }
 }

@@ -35,12 +35,12 @@ export class SessionCatalogueService {
     }
 
     /**
-     * The one session a trainer is about to hand to the quizzers (REQ_9). A sub-resource of
-     * the session rather than the quizzer's session endpoint, which carries no name.
+     * The one session a trainer is about to hand to the quizzers (REQ_9). The same
+     * representation as an entry of the list.
      */
     getSession(publicId: string): Observable<SessionListItem> {
         return this.http
-            .get<SessionListItemResponse>(`${apiBaseUrl}/session/${publicId}/invitation`)
+            .get<SessionListItemResponse>(`${apiBaseUrl}/session/${publicId}`)
             .pipe(map(session => new SessionListItem(
                 session.publicId, session.name ?? undefined, session.questionCount)));
     }
