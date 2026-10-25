@@ -5,7 +5,7 @@ import java.util.stream.Collectors;
 
 /**
  * A question as the session context sees it: what a session needs to know about a question of
- * its specification, together with the solution. Not an entity of the session context — it is
+ * its question list, together with the solution. Not an entity of the session context — it is
  * obtained through {@link QuestionLookup} and referenced by id only.
  *
  * @param positiveCategory label of the first category of a {@link QuestionKind#DECISION}

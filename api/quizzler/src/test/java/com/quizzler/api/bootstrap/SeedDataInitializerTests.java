@@ -8,7 +8,6 @@ import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import com.quizzler.api.session.repository.QuizSpecificationRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,9 +28,6 @@ public class SeedDataInitializerTests {
     private QuizSessionRepository quizSessionRepository;
 
     @Autowired
-    private QuizSpecificationRepository quizSpecificationRepository;
-
-    @Autowired
     private QuizAttemptRepository quizAttemptRepository;
 
     @Autowired
@@ -45,7 +41,6 @@ public class SeedDataInitializerTests {
         answerRepository.deleteAll();
         quizAttemptRepository.deleteAll();
         quizSessionRepository.deleteAll();
-        quizSpecificationRepository.deleteAll();
         questionRepository.deleteAll();
     }
 

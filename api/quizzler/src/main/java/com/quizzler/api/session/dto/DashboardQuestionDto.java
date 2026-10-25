@@ -53,7 +53,7 @@ public class DashboardQuestionDto {
         return questionId;
     }
 
-    /** 0-based position of the question in the session's specification; defines the list order. */
+    /** 0-based position of the question in the session's question list; defines the list order. */
     public int getPosition() {
         return position;
     }

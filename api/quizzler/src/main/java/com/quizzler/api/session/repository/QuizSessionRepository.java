@@ -24,17 +24,17 @@ public interface QuizSessionRepository extends JpaRepository<QuizSession, Long>,
     Optional<QuizSession> findByPublicId(String publicId);
 
     /**
-     * Number of questions of the specification of each given session (REQ_7).
+     * Number of questions of each given session (REQ_7).
      *
      * Counted in one query for the whole slice on purpose: the question ids are a lazy
      * element collection, so reading them per listed session would cost one select each.
      */
-    @Query("select session.id as sessionId, size(specification.questionIds) as questionCount "
-            + "from QuizSession session join session.specification specification "
+    @Query("select session.id as sessionId, size(session.questionIds) as questionCount "
+            + "from QuizSession session "
             + "where session.id in :sessionIds")
     List<SessionQuestionCount> countQuestionsBySessionIds(@Param("sessionIds") Collection<Long> sessionIds);
 
-    /** Projection of one session and the size of its specification. */
+    /** Projection of one session and the number of its questions. */
     interface SessionQuestionCount {
 
         Long getSessionId();

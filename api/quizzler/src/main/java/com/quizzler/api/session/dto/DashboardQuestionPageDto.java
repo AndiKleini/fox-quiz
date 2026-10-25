@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * One slice of the dashboard's question list, served for the endless scrolling of REQ_5.
  *
- * The order is the one defined by the session's specification and therefore stable across
- * loads: the slice with index {@code page} holds the questions at the specification
+ * The order is the one defined by the session's question list and therefore stable across
+ * loads: the slice with index {@code page} holds the questions at the list
  * positions {@code page * size} to {@code page * size + size - 1}.
  */
 public class DashboardQuestionPageDto {
@@ -36,7 +36,7 @@ public class DashboardQuestionPageDto {
         return size;
     }
 
-    /** Number of questions of the session's specification, not the size of this slice. */
+    /** Number of questions of the session, not the size of this slice. */
     public int getTotalElements() {
         return totalElements;
     }

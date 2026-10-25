@@ -25,7 +25,7 @@ export class SessionDashboardService {
         );
     }
 
-    /** One slice of the question list, in the order of the session's specification. */
+    /** One slice of the question list, in the order of the session's question list. */
     getQuestions(sessionId: string, page: number, size?: number): Observable<DashboardQuestionPage> {
         const sizeParameter = size === undefined ? '' : `&size=${size}`;
         return this.http

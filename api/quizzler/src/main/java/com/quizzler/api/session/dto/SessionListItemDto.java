@@ -31,7 +31,7 @@ public class SessionListItemDto {
         return name;
     }
 
-    /** Number of questions of the session's specification. */
+    /** Number of questions of the session. */
     public int getQuestionCount() {
         return questionCount;
     }

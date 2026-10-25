@@ -9,8 +9,8 @@ import java.util.Optional;
  *
  * Declared in session's own terms and implemented by the anti-corruption layer in
  * {@code session.acl}, the only place of the session context that knows the questions context.
- * The batch methods return what they find keyed by question id: arranging the questions along a
- * specification, and tolerating ids without a question, is left to the caller.
+ * The batch methods return what they find keyed by question id: arranging the questions in the
+ * order of a session, and tolerating ids without a question, is left to the caller.
  */
 public interface QuestionLookup {
 

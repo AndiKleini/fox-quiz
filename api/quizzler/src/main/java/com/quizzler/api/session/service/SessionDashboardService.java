@@ -50,7 +50,7 @@ public class SessionDashboardService {
     @Transactional(readOnly = true)
     public SessionDashboardDto getDashboard(String sessionPublicId) {
         QuizSession session = requireSession(sessionPublicId);
-        List<Long> questionIds = session.getSpecification().getQuestionIds();
+        List<Long> questionIds = session.getQuestionIds();
 
         return new SessionDashboardDto(
                 session.getPublicId(),
@@ -64,7 +64,7 @@ public class SessionDashboardService {
         int effectiveSize = Math.min(parameter.size(), MAX_PAGE_SIZE);
 
         QuizSession session = requireSession(parameter.sessionPublicId());
-        List<Long> questionIds = session.getSpecification().getQuestionIds();
+        List<Long> questionIds = session.getQuestionIds();
         int fromIndex = (int) Math.min((long) parameter.page() * effectiveSize, questionIds.size());
         int toIndex = Math.min(fromIndex + effectiveSize, questionIds.size());
         List<Long> pageQuestionIds = questionIds.subList(fromIndex, toIndex);

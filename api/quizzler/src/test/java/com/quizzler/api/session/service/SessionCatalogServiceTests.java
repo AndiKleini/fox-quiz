@@ -189,7 +189,7 @@ class SessionCatalogServiceTests {
     }
 
     private static QuizSession session(long id, String publicId, String name) {
-        QuizSession session = new QuizSession(publicId, name, null);
+        QuizSession session = new QuizSession(publicId, name, List.of());
         ReflectionTestUtils.setField(session, "id", id);
         return session;
     }

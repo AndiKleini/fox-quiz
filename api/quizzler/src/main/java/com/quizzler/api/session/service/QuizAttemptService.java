@@ -45,9 +45,9 @@ public class QuizAttemptService {
         QuizSession session = quizSessionRepository.findByPublicId(sessionPublicId)
                 .orElseThrow(() -> new SessionNotFoundException(sessionPublicId));
 
-        List<Long> questionIds = session.getSpecification().getQuestionIds();
+        List<Long> questionIds = session.getQuestionIds();
         if (questionIds.isEmpty()) {
-            throw new EmptyQuizSpecificationException(sessionPublicId);
+            throw new EmptyQuizSessionException(sessionPublicId);
         }
 
         QuizAttempt attempt = new QuizAttempt(UUID.randomUUID().toString(), session);
@@ -66,7 +66,7 @@ public class QuizAttemptService {
         Set<Long> answeredQuestionIds = answerRepository.findByAttempt(attempt).stream()
                 .map(Answer::getQuestionId)
                 .collect(Collectors.toSet());
-        List<Long> questionIds = attempt.getSession().getSpecification().getQuestionIds();
+        List<Long> questionIds = attempt.getSession().getQuestionIds();
 
         return new QuizAttemptDto(
                 attempt.getPublicId(),
@@ -80,7 +80,7 @@ public class QuizAttemptService {
                 attempt.getPublicId(),
                 attempt.getSession().getPublicId(),
                 false,
-                toQuestionDescriptors(attempt.getSession().getSpecification().getQuestionIds()));
+                toQuestionDescriptors(attempt.getSession().getQuestionIds()));
     }
 
     private List<QuestionDescriptorDto> toQuestionDescriptors(List<Long> questionIds) {

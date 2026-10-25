@@ -13,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
  *
  * The question list is loaded slice by slice while the trainer scrolls - a sentinel below
  * the last row triggers the next slice as soon as it becomes visible. The order comes from
- * the session's specification, so appending a slice never reorders what is already shown.
+ * the session's question list, so appending a slice never reorders what is already shown.
  *
  * The view is read-only and discloses the solution of every question; it must not be
  * reachable by a quizzer (REQ_8).

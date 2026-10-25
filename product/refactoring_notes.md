@@ -13,11 +13,6 @@ suggested order of implementation. Each task names the quality goal it serves.
 - **Proposal:** Introduce Flyway with a baseline of the current schema.
 - **Enables:** All tasks below that change the schema.
 
-### Verify whether the table `quiz_specification` is necessary (Maintainability)
-- **Problem:** The table contains only an id.
-- **Proposal:** Decide whether the specification can be folded into the session.
-- **Depends on:** Schema migrations.
-
 ### Store the completion of an attempt explicitly (Maintainability/Performance)
 - **Problem:** Whether an attempt is finished is computed on every request, and the rule is
   implemented twice (`QuizAttemptService.getAttempt` and
@@ -110,3 +105,7 @@ suggested order of implementation. Each task names the quality goal it serves.
   `SessionCatalogController` and `SessionCatalogExceptionHandler` are merged into
   `QuizSessionController` and `QuizSessionExceptionHandler`. The collision test is deleted. See the
   ADR on the session resource in the architecture documentation.
+- ### Verify whether the table `quiz_specification` is necessary (Maintainability)
+- **Problem:** The table contains only an id.
+- **Proposal:** Decide whether the specification can be folded into the session.
+- **Depends on:** Schema migrations.

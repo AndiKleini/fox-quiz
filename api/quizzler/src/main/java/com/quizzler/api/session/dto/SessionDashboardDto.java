@@ -32,14 +32,14 @@ public class SessionDashboardDto {
     }
 
     /**
-     * Attempts in which every question of the session's specification has been answered — the
+     * Attempts in which every question of the session has been answered — the
      * same rule {@code QuizAttemptDto.completed} reports for a single attempt.
      */
     public long getFinishedAttempts() {
         return finishedAttempts;
     }
 
-    /** Number of questions of the session's specification, i.e. the size of the question list. */
+    /** Number of questions of the session, i.e. the size of the question list. */
     public int getQuestionCount() {
         return questionCount;
     }

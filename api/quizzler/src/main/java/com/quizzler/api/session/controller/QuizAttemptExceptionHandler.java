@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.quizzler.api.session.service.AttemptIsNotPartOfSessionException;
 import com.quizzler.api.session.service.AttemptNotFoundException;
-import com.quizzler.api.session.service.EmptyQuizSpecificationException;
+import com.quizzler.api.session.service.EmptyQuizSessionException;
 import com.quizzler.api.session.service.QuestionInAttemptNotFoundException;
-import com.quizzler.api.session.service.QuestionIsNotPartOfSpecificationException;
+import com.quizzler.api.session.service.QuestionIsNotPartOfSessionException;
 import com.quizzler.api.session.service.SessionNotFoundException;
 
 @RestControllerAdvice(assignableTypes = {QuizAttemptController.class})
@@ -25,9 +25,9 @@ public class QuizAttemptExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Question not found in attempt");
     }
 
-    @ExceptionHandler (QuestionIsNotPartOfSpecificationException.class)
-    public ResponseEntity<String> handleQuestionIsNotPartOfSpecification(QuestionIsNotPartOfSpecificationException ex) {
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Question is not in specification");     
+    @ExceptionHandler (QuestionIsNotPartOfSessionException.class)
+    public ResponseEntity<String> handleQuestionIsNotPartOfSession(QuestionIsNotPartOfSessionException ex) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body("Question is not in session");
     }
 
     @ExceptionHandler(SessionNotFoundException.class)
@@ -35,9 +35,9 @@ public class QuizAttemptExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Session not found");
     }
 
-    @ExceptionHandler(EmptyQuizSpecificationException.class)
-    public ResponseEntity<String> handleEmptyQuizSpecification(EmptyQuizSpecificationException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body("Quiz specification has no questions");
+    @ExceptionHandler(EmptyQuizSessionException.class)
+    public ResponseEntity<String> handleEmptyQuizSession(EmptyQuizSessionException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body("Session has no questions");
     }
 
     @ExceptionHandler(AttemptIsNotPartOfSessionException.class)

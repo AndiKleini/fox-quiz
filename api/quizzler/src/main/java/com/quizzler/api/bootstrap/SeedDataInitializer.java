@@ -19,9 +19,7 @@ import com.quizzler.api.questions.domain.QuestionOption;
 import com.quizzler.api.questions.domain.SinglePickQuestion;
 import com.quizzler.api.questions.repository.QuestionRepository;
 import com.quizzler.api.session.domain.QuizSession;
-import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import com.quizzler.api.session.repository.QuizSpecificationRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -55,16 +53,13 @@ public class SeedDataInitializer implements CommandLineRunner {
             "Layering reduces the number of calls needed to serve a request.");
 
     private final QuestionRepository questionRepository;
-    private final QuizSpecificationRepository quizSpecificationRepository;
     private final QuizSessionRepository quizSessionRepository;
     private final ObjectMapper objectMapper;
 
     public SeedDataInitializer(QuestionRepository questionRepository,
-                               QuizSpecificationRepository quizSpecificationRepository,
                                QuizSessionRepository quizSessionRepository,
                                ObjectMapper objectMapper) {
         this.questionRepository = questionRepository;
-        this.quizSpecificationRepository = quizSpecificationRepository;
         this.quizSessionRepository = quizSessionRepository;
         this.objectMapper = objectMapper;
     }
@@ -83,12 +78,9 @@ public class SeedDataInitializer implements CommandLineRunner {
 
             long multiPickQuestionId = seedMultiPickQuestion();
 
-            QuizSpecification specification = quizSpecificationRepository.save(
-                    new QuizSpecification(
-                            List.of(firstQuestionId, secondQuestionId, thirdQuestionId, multiPickQuestionId)));
-
             quizSessionRepository.save(
-                    new QuizSession(SEED_SESSION_PUBLIC_ID, SEED_SESSION_NAME, specification));
+                    new QuizSession(SEED_SESSION_PUBLIC_ID, SEED_SESSION_NAME,
+                            List.of(firstQuestionId, secondQuestionId, thirdQuestionId, multiPickQuestionId)));
         }
 
         // Seed workshop sessions
@@ -119,11 +111,9 @@ public class SeedDataInitializer implements CommandLineRunner {
                     questionIds.add(questionId);
                 }
 
-                // Create new specification and session
-                QuizSpecification specification = quizSpecificationRepository.save(
-                        new QuizSpecification(questionIds));
+                // Create new session
                 quizSessionRepository.save(
-                        new QuizSession(sessionDto.sessionId, sessionDto.name, specification));
+                        new QuizSession(sessionDto.sessionId, sessionDto.name, questionIds));
             }
 
         } catch (IOException e) {

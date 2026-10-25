@@ -17,7 +17,6 @@ import com.quizzler.api.questions.repository.QuestionRepository;
 import com.quizzler.api.session.domain.Answer;
 import com.quizzler.api.session.domain.QuizAttempt;
 import com.quizzler.api.session.domain.QuizSession;
-import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.domain.question.QuestionKind;
 import com.quizzler.api.session.dto.AnswerDto;
 import com.quizzler.api.session.dto.AnswerSubmissionDto;
@@ -26,7 +25,6 @@ import com.quizzler.api.session.dto.QuizAttemptDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import com.quizzler.api.session.repository.QuizSpecificationRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,9 +51,6 @@ public class QuizAttemptControllerTests {
     private QuestionRepository questionRepository;
 
     @Autowired
-    private QuizSpecificationRepository quizSpecificationRepository;
-
-    @Autowired
     private QuizSessionRepository quizSessionRepository;
 
     @Autowired
@@ -66,14 +61,13 @@ public class QuizAttemptControllerTests {
 
     private Long seededQuestionId;
     private Long seededCorrectOptionId;
-    private QuizSpecification seededSpecification;
+    private List<Long> seededQuestionIds;
 
     @BeforeEach
     void seedTestData() {
         answerRepository.deleteAll();
         quizAttemptRepository.deleteAll();
         quizSessionRepository.deleteAll();
-        quizSpecificationRepository.deleteAll();
         questionRepository.deleteAll();
 
         SinglePickQuestion question = new SinglePickQuestion("Title", "Text");
@@ -82,13 +76,12 @@ public class QuizAttemptControllerTests {
         SinglePickQuestion savedQuestion = questionRepository.save(question);
         seededQuestionId = savedQuestion.getId();
         seededCorrectOptionId = savedQuestion.getCorrectOptionIds().get(0);
-        seededSpecification = quizSpecificationRepository.save(
-                new QuizSpecification(List.of(seededQuestionId)));
+        seededQuestionIds = List.of(seededQuestionId);
     }
 
     @Test
-    public void createAttempt_returns_attempt_with_the_question_sequence_of_the_specification(@Autowired WebTestClient webTestClient) {
-        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+    public void createAttempt_returns_attempt_with_the_question_sequence_of_the_session(@Autowired WebTestClient webTestClient) {
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
 
         webTestClient.post().uri(ATTEMPT_URI, SESSION_PUBLIC_ID)
                 .exchange()
@@ -114,25 +107,24 @@ public class QuizAttemptControllerTests {
     }
 
     @Test
-    public void createAttempt_when_specification_has_no_questions_returns_409(@Autowired WebTestClient webTestClient) {
-        QuizSpecification emptySpecification = quizSpecificationRepository.save(new QuizSpecification(List.of()));
-        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, emptySpecification));
+    public void createAttempt_when_session_has_no_questions_returns_409(@Autowired WebTestClient webTestClient) {
+        List<Long> questionIds = List.of();
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, questionIds));
 
         webTestClient.post().uri(ATTEMPT_URI, SESSION_PUBLIC_ID)
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
                 .expectBody(String.class)
-                .isEqualTo("Quiz specification has no questions");
+                .isEqualTo("Session has no questions");
     }
 
     @Test
-    public void getAttempt_returns_the_question_sequence_in_specification_order(@Autowired WebTestClient webTestClient) {
+    public void getAttempt_returns_the_question_sequence_in_session_order(@Autowired WebTestClient webTestClient) {
         SinglePickQuestion second = new SinglePickQuestion("Title 2", "Text 2");
         second.addOption(new QuestionOption("Correct option", OptionState.CORRECT));
         Long secondQuestionId = questionRepository.save(second).getId();
-        QuizSpecification multiSpec = quizSpecificationRepository.save(
-                new QuizSpecification(List.of(seededQuestionId, secondQuestionId)));
-        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, multiSpec));
+        List<Long> questionIds = List.of(seededQuestionId, secondQuestionId);
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, questionIds));
         QuizAttempt attempt = quizAttemptRepository.save(
                 new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         answerRepository.save(new Answer(attempt, seededQuestionId, List.of(SELECTED_OPTION_ID), Instant.now()));
@@ -154,7 +146,7 @@ public class QuizAttemptControllerTests {
 
     @Test
     public void getAttempt_when_all_questions_answered_returns_completed(@Autowired WebTestClient webTestClient) {
-        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
         QuizAttempt attempt = quizAttemptRepository.save(
                 new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         answerRepository.save(new Answer(attempt, seededQuestionId, List.of(SELECTED_OPTION_ID), Instant.now()));
@@ -167,7 +159,7 @@ public class QuizAttemptControllerTests {
 
     @Test
     public void getAttempt_when_attempt_not_exists_returns_404(@Autowired WebTestClient webTestClient) {
-        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
                 .expectStatus().isEqualTo(HttpStatus.NOT_FOUND)
@@ -177,8 +169,8 @@ public class QuizAttemptControllerTests {
 
     @Test
     public void getAttempt_when_attempt_belongs_to_another_session_returns_404(@Autowired WebTestClient webTestClient) {
-        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
-        QuizSession otherSession = quizSessionRepository.save(new QuizSession(OTHER_SESSION_PUBLIC_ID, seededSpecification));
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
+        QuizSession otherSession = quizSessionRepository.save(new QuizSession(OTHER_SESSION_PUBLIC_ID, seededQuestionIds));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, otherSession));
 
         webTestClient.get().uri(ATTEMPT_BY_ID_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID).exchange()
@@ -190,7 +182,7 @@ public class QuizAttemptControllerTests {
     @Test
     public void submitAnswer_inserts_new_answer_for_attempt(@Autowired WebTestClient webTestClient) {
         QuizSession session = quizSessionRepository.save(
-                new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+                new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         AnswerSubmissionDto submission = new AnswerSubmissionDto(seededQuestionId, List.of(SELECTED_OPTION_ID));
         Instant before = Instant.now().minus(1, ChronoUnit.SECONDS);
@@ -213,7 +205,7 @@ public class QuizAttemptControllerTests {
     @Test
     public void submitAnswer_when_called_twice_inserts_two_answers(@Autowired WebTestClient webTestClient) {
         QuizSession session = quizSessionRepository.save(
-                new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+                new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
         AnswerSubmissionDto first = new AnswerSubmissionDto(seededQuestionId, List.of(1L));
         AnswerSubmissionDto second = new AnswerSubmissionDto(seededQuestionId, List.of(2L));
@@ -238,9 +230,8 @@ public class QuizAttemptControllerTests {
         MultiPickQuestion savedQuestion = questionRepository.save(question);
         List<Long> correctOptionIds = savedQuestion.getCorrectOptionIds();
         List<Long> selectedOptionIds = List.of(correctOptionIds.get(0), savedQuestion.getOptions().get(1).getId());
-        QuizSpecification specification = quizSpecificationRepository.save(
-                new QuizSpecification(List.of(savedQuestion.getId())));
-        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, specification));
+        List<Long> questionIds = List.of(savedQuestion.getId());
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, questionIds));
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
 
         webTestClient.post().uri(ANSWER_URI, SESSION_PUBLIC_ID, ATTEMPT_PUBLIC_ID)
@@ -270,7 +261,7 @@ public class QuizAttemptControllerTests {
 
     @Test
     public void submitAnswer_when_question_not_exists_in_question_context_returns_422(@Autowired WebTestClient webTestClient) {
-        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededSpecification));
+        QuizSession session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, seededQuestionIds));
         // When upgrading to Java 21 apply a _ = pattern to the result of save() to avoid the warning about unused return value.
         quizAttemptRepository.save(new QuizAttempt(ATTEMPT_PUBLIC_ID, session));
 

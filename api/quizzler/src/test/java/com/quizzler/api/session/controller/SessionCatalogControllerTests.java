@@ -8,13 +8,11 @@ import java.util.List;
 import com.quizzler.api.questions.domain.SinglePickQuestion;
 import com.quizzler.api.questions.repository.QuestionRepository;
 import com.quizzler.api.session.domain.QuizSession;
-import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.dto.SessionPageDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import com.quizzler.api.session.repository.QuizSpecificationRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,9 +36,6 @@ public class SessionCatalogControllerTests {
     private QuizSessionRepository quizSessionRepository;
 
     @Autowired
-    private QuizSpecificationRepository quizSpecificationRepository;
-
-    @Autowired
     private QuizAttemptRepository quizAttemptRepository;
 
     @Autowired
@@ -57,7 +52,6 @@ public class SessionCatalogControllerTests {
         answerRepository.deleteAll();
         quizAttemptRepository.deleteAll();
         quizSessionRepository.deleteAll();
-        quizSpecificationRepository.deleteAll();
         questionRepository.deleteAll();
     }
 
@@ -338,7 +332,6 @@ public class SessionCatalogControllerTests {
             questionIds.add(questionRepository.save(
                     new SinglePickQuestion("Question " + publicId + " " + index, "Text")).getId());
         }
-        QuizSpecification specification = quizSpecificationRepository.save(new QuizSpecification(questionIds));
-        quizSessionRepository.save(new QuizSession(publicId, name, specification));
+        quizSessionRepository.save(new QuizSession(publicId, name, questionIds));
     }
 }

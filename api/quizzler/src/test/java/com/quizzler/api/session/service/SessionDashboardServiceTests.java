@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 import com.quizzler.api.session.domain.Answer;
 import com.quizzler.api.session.domain.QuizAttempt;
 import com.quizzler.api.session.domain.QuizSession;
-import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.domain.question.QuestionKind;
 import com.quizzler.api.session.domain.question.QuestionLookup;
 import com.quizzler.api.session.domain.question.SessionOption;
@@ -94,7 +93,7 @@ class SessionDashboardServiceTests {
     }
 
     @Test
-    void getDashboard_when_specification_has_no_questions_reports_no_finished_attempt() {
+    void getDashboard_when_session_has_no_questions_reports_no_finished_attempt() {
         QuizSession session = session();
         Mockito.when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.of(session));
         Mockito.when(quizAttemptRepository.countBySession(session)).thenReturn(2L);
@@ -129,10 +128,10 @@ class SessionDashboardServiceTests {
     }
 
     @Test
-    void getQuestions_returns_the_slice_in_specification_order_with_its_positions() {
+    void getQuestions_returns_the_slice_in_session_order_with_its_positions() {
         QuizSession session = session(THIRD_QUESTION_ID, FIRST_QUESTION_ID, SECOND_QUESTION_ID);
         expectSession(session);
-        // a lookup result carries no order - the service has to arrange it along the specification
+        // a lookup result carries no order - the service has to arrange it along the session's question list
         expectQuestions(List.of(THIRD_QUESTION_ID, FIRST_QUESTION_ID),
                 singlePickQuestion(FIRST_QUESTION_ID), singlePickQuestion(THIRD_QUESTION_ID));
         expectNoAnswers(session, List.of(THIRD_QUESTION_ID, FIRST_QUESTION_ID));
@@ -368,8 +367,8 @@ class SessionDashboardServiceTests {
     }
 
     private static QuizSession session(long... questionIds) {
-        List<Long> specificationQuestionIds = Arrays.stream(questionIds).boxed().collect(Collectors.toList());
-        return new QuizSession(SESSION_PUBLIC_ID, new QuizSpecification(specificationQuestionIds));
+        List<Long> sessionQuestionIds = Arrays.stream(questionIds).boxed().collect(Collectors.toList());
+        return new QuizSession(SESSION_PUBLIC_ID, sessionQuestionIds);
     }
 
     private static QuizAttempt attempt(long id, QuizSession session) {

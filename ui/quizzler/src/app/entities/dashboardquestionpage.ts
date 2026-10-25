@@ -2,7 +2,7 @@ import { DashboardQuestion } from './dashboardquestion';
 
 /**
  * One slice of the dashboard's question list. The order is the one of the session's
- * specification and stays stable across loads, so slices can simply be appended.
+ * question list and stays stable across loads, so slices can simply be appended.
  */
 export class DashboardQuestionPage {
     constructor(

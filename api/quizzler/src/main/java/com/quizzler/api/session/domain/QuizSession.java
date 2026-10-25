@@ -1,13 +1,18 @@
 package com.quizzler.api.session.domain;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import javax.persistence.CollectionTable;
 import javax.persistence.Column;
+import javax.persistence.ElementCollection;
 import javax.persistence.Entity;
-import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
+import javax.persistence.OrderColumn;
 import javax.persistence.Table;
 
 @Entity
@@ -24,21 +29,25 @@ public class QuizSession {
     @Column(name = "name")
     private String name;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "quiz_specification_id", nullable = false)
-    private QuizSpecification specification;
+    @ElementCollection
+    @CollectionTable(
+            name = "quiz_session_question",
+            joinColumns = @JoinColumn(name = "quiz_session_id", nullable = false))
+    @OrderColumn(name = "position", nullable = false)
+    @Column(name = "question_id", nullable = false)
+    private List<Long> questionIds = new ArrayList<>();
 
     protected QuizSession() {
     }
 
-    public QuizSession(String publicId, QuizSpecification specification) {
-        this(publicId, null, specification);
+    public QuizSession(String publicId, List<Long> questionIds) {
+        this(publicId, null, questionIds);
     }
 
-    public QuizSession(String publicId, String name, QuizSpecification specification) {
+    public QuizSession(String publicId, String name, List<Long> questionIds) {
         this.publicId = publicId;
         this.name = name;
-        this.specification = specification;
+        this.questionIds.addAll(questionIds);
     }
 
     public Long getId() {
@@ -57,11 +66,11 @@ public class QuizSession {
         this.name = name;
     }
 
-    public QuizSpecification getSpecification() {
-        return specification;
+    public List<Long> getQuestionIds() {
+        return Collections.unmodifiableList(questionIds);
     }
 
     public boolean contains(long questionId) {
-        return this.specification.includes(questionId);
+        return questionIds.contains(questionId);
     }
 }

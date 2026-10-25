@@ -15,7 +15,6 @@ import com.quizzler.api.questions.repository.QuestionRepository;
 import com.quizzler.api.session.domain.Answer;
 import com.quizzler.api.session.domain.QuizAttempt;
 import com.quizzler.api.session.domain.QuizSession;
-import com.quizzler.api.session.domain.QuizSpecification;
 import com.quizzler.api.session.domain.question.QuestionKind;
 import com.quizzler.api.session.dto.DashboardOptionDto;
 import com.quizzler.api.session.dto.DashboardQuestionDto;
@@ -24,7 +23,6 @@ import com.quizzler.api.session.dto.SessionDashboardDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
-import com.quizzler.api.session.repository.QuizSpecificationRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,9 +45,6 @@ public class SessionDashboardControllerTests {
     private QuizSessionRepository quizSessionRepository;
 
     @Autowired
-    private QuizSpecificationRepository quizSpecificationRepository;
-
-    @Autowired
     private QuizAttemptRepository quizAttemptRepository;
 
     @Autowired
@@ -69,7 +64,6 @@ public class SessionDashboardControllerTests {
         answerRepository.deleteAll();
         quizAttemptRepository.deleteAll();
         quizSessionRepository.deleteAll();
-        quizSpecificationRepository.deleteAll();
         questionRepository.deleteAll();
 
         SinglePickQuestion singlePick = new SinglePickQuestion("Single pick title", "Single pick text");
@@ -88,9 +82,8 @@ public class SessionDashboardControllerTests {
         decision.addOption(new QuestionOption("Unaffected option", OptionState.INCORRECT));
         decisionQuestionId = questionRepository.save(decision).getId();
 
-        QuizSpecification specification = quizSpecificationRepository.save(
-                new QuizSpecification(List.of(singlePickQuestionId, decisionQuestionId)));
-        session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, specification));
+        List<Long> questionIds = List.of(singlePickQuestionId, decisionQuestionId);
+        session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, questionIds));
     }
 
     @Test
@@ -131,7 +124,7 @@ public class SessionDashboardControllerTests {
     }
 
     @Test
-    public void getQuestions_returns_the_figures_of_the_questions_of_the_specification(@Autowired WebTestClient webTestClient) {
+    public void getQuestions_returns_the_figures_of_the_questions_of_the_session(@Autowired WebTestClient webTestClient) {
         QuizAttempt first = quizAttemptRepository.save(new QuizAttempt("attempt-1", session));
         QuizAttempt second = quizAttemptRepository.save(new QuizAttempt("attempt-2", session));
         answerRepository.save(answer(first, singlePickQuestionId, SUBMITTED_AT, singlePickCorrectOptionId));
