@@ -14,8 +14,8 @@ export class DecisionButtonComponent {
 
   @Input() isEvaluated = false;
   @Input() optionId!: number;
-  @Input() leftCategoryName!: string;
-  @Input() rightCategoryName!: string;
+  @Input() positiveCategoryName!: string;
+  @Input() negativeCategoryName!: string;
   @Output() selectionChanged = new EventEmitter<{ optionId: number; category: DecisionCategory }>();
 
   public setCategory(optionId: number, category: DecisionCategory): void {

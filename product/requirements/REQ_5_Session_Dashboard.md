@@ -44,7 +44,7 @@ Behavior:
 * For each option of a question the dashboard shows how many of the counted answers **picked** that option, and whether picking it was correct according to the question definition.
 * The figure is a count plus its share of the answers counted for that question, so that a distractor which lures many quizzers is immediately visible.
 * For SinglePick and MultiPick questions, *picked* means the option was part of the submitted selection.
-* For Decision questions, *picked* means the option was mapped to the **first** category of the question, following the wire convention of [REQ_4](REQ_4_Decision_Questions.md). The remaining options were mapped to the second category. The dashboard labels this with the question's own category names, never with a generic "selected".
+* For Decision questions, *picked* means the option was mapped to the **positive** (first presented) category of the question, following the wire convention of [REQ_4](REQ_4_Decision_Questions.md). The remaining options were mapped to the negative category. The dashboard labels this with the question's own category names, never with a generic "selected".
 * An option's correctness marker refers to the question definition, not to any individual answer: it states whether picking this option is part of the correct solution.
 
 *Empty state*
@@ -67,7 +67,7 @@ Acceptance Criteria:
 * The figures of a question are relative to the answers submitted for that question, not to the number of attempts of the session.
 * Two answers for the same question within the same attempt are counted once, using the most recent submission.
 * For each option the number of answers that picked it, its share, and whether picking it is correct are displayed.
-* For a Decision question the per-option figures are labelled with the question's own two category names, and "picked" corresponds to the first category.
+* For a Decision question the per-option figures are labelled with the question's own two category names, and "picked" corresponds to the positive category.
 * A dashboard for a session without any attempt is displayed with all counters at zero and all questions listed as unanswered.
 * The dashboard performs no write operation — calling it repeatedly changes no session, attempt or answer.
 * The dashboard is not reachable without trainer authentication ([REQ_8](REQ_8_Trainer_Access_Control.md)).

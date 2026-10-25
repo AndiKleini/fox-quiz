@@ -32,7 +32,7 @@ Behavior:
 * The correct category of an option is part of the question definition — every option of a decision question belongs to exactly one of the two categories.
 * Evaluation is all-or-nothing: the answer is correct if and only if every single option was mapped to its correct category. A single misclassified option makes the whole answer incorrect, no matter how many options were classified correctly.
 * The evaluation is performed by the backend on submission. The submitted mapping is persisted with the attempt, together with the submission timestamp.
-* On the wire the options mapped to the first category are transported as the submitted option selection, exactly like for the other question types; the options of the second category are the remaining options of the question. This is lossless because a submission is only accepted when every option has been mapped — the unmapped state never leaves the client.
+* On the wire the options mapped to the positive (first presented) category are transported as the submitted option selection, exactly like for the other question types; the options of the negative category are the remaining options of the question. This is lossless because a submission is only accepted when every option has been mapped — the unmapped state never leaves the client.
 
 *Result display*
 

@@ -39,7 +39,7 @@ public class DashboardOptionDto {
     /**
      * How many of the counted answers picked this option. For SinglePick and MultiPick that
      * means the option was part of the submitted selection; for Decision it means the option
-     * was mapped to the question's first (positive) category.
+     * was mapped to the question's positive category.
      *
      * The share is derived by the client from this count and
      * {@link DashboardQuestionDto#getAnswerCount()} — the wire format carries counts only.

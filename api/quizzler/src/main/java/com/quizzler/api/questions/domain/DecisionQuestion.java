@@ -40,12 +40,12 @@ public class DecisionQuestion extends Question {
         return QuestionType.DECISION;
     }
 
-    /** Category of the options in state {@link OptionState#CORRECT}, presented first. */
+    /** Positive category: the options in state {@link OptionState#CORRECT}, presented first. */
     public String getPositiveCategory() {
         return positiveCategory;
     }
 
-    /** Category of all remaining options, presented second. */
+    /** Negative category: all remaining options, presented second. */
     public String getNegativeCategory() {
         return negativeCategory;
     }

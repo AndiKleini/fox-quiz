@@ -222,9 +222,9 @@ public class SeedDataInitializer implements CommandLineRunner {
          * options belong to {@link #negativeCategory}.
          */
         public List<String> correctOptions;
-        /** {@link QuestionType#DECISION} only: label of the category shown first. */
+        /** {@link QuestionType#DECISION} only: label of the positive category, shown first. */
         public String positiveCategory;
-        /** {@link QuestionType#DECISION} only: label of the category shown second. */
+        /** {@link QuestionType#DECISION} only: label of the negative category, shown second. */
         public String negativeCategory;
     }
 

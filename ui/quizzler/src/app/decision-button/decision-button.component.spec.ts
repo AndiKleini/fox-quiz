@@ -4,8 +4,8 @@ import { DecisionButtonComponent } from './decision-button.component';
 import { DecisionCategory } from '../entities/questionanswer';
 
 const OPTION_ID = 7;
-const LEFT_CATEGORY = 'Not a refactoring';
-const RIGHT_CATEGORY = 'Refactoring';
+const POSITIVE_CATEGORY = 'Refactoring';
+const NEGATIVE_CATEGORY = 'Not a refactoring';
 
 describe('DecisionButtonComponent', () => {
   let component: DecisionButtonComponent;
@@ -22,8 +22,8 @@ describe('DecisionButtonComponent', () => {
     component = fixture.componentInstance;
     selections = [];
     fixture.componentRef.setInput('optionId', OPTION_ID);
-    fixture.componentRef.setInput('leftCategoryName', LEFT_CATEGORY);
-    fixture.componentRef.setInput('rightCategoryName', RIGHT_CATEGORY);
+    fixture.componentRef.setInput('positiveCategoryName', POSITIVE_CATEGORY);
+    fixture.componentRef.setInput('negativeCategoryName', NEGATIVE_CATEGORY);
     component.selectionChanged.subscribe(selection => selections.push(selection));
     fixture.detectChanges();
   });
@@ -34,8 +34,8 @@ describe('DecisionButtonComponent', () => {
 
   it('after_initialized_transforms_into_default_state', () => {
     expect(component.selectedDecision).toBeNull();
-    expect(button('POSITIVE').textContent).toContain(LEFT_CATEGORY);
-    expect(button('NEGATIVE').textContent).toContain(RIGHT_CATEGORY);
+    expect(button('POSITIVE').textContent).toContain(POSITIVE_CATEGORY);
+    expect(button('NEGATIVE').textContent).toContain(NEGATIVE_CATEGORY);
     // undecided - neither category is chosen, and both stay choosable
     expect(button('NEGATIVE').classList.contains('active')).toBe(false);
     expect(button('POSITIVE').classList.contains('active')).toBe(false);

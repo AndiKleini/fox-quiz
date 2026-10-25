@@ -23,14 +23,10 @@ suggested order of implementation. Each task names the quality goal it serves.
 
 ## P3 – Domain modelling
 
-### Rename the categories of decision questions to POSITIVE and NEGATIVE (Maintainability)
-- **Proposal:** Adapt the naming of the category parameters consistently in API and UI.
-
 ### Model the state of decision questions explicitly (Maintainability)
 - **Problem:** The state cannot distinguish between "wrong category selected" and "nothing
   selected", which makes the model hard to understand.
 - **Proposal:** Introduce an explicit state for each statement.
-- **Depends on:** Renaming the categories.
 
 ### Make attempts independent of the question type (Maintainability)
 - **Problem:** The attempt context knows the type of each question.

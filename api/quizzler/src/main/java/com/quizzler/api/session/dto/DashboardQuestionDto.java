@@ -90,12 +90,12 @@ public class DashboardQuestionDto {
         return incorrectCount;
     }
 
-    /** Label of the first category of a Decision question, {@code null} for other types. */
+    /** Label of the positive category of a Decision question, {@code null} for other types. */
     public String getPositiveCategory() {
         return positiveCategory;
     }
 
-    /** Label of the second category of a Decision question, {@code null} for other types. */
+    /** Label of the negative category of a Decision question, {@code null} for other types. */
     public String getNegativeCategory() {
         return negativeCategory;
     }

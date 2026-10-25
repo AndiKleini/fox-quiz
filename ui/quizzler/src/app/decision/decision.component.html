@@ -20,8 +20,8 @@
                     <quizzler-decision-button
                         [optionId]="option.id"
                         [isEvaluated]="isEvaluated()"
-                        [leftCategoryName]="categories()[0].label"
-                        [rightCategoryName]="categories()[1].label"
+                        [positiveCategoryName]="categories()[0].label"
+                        [negativeCategoryName]="categories()[1].label"
                         (selectionChanged)="choose($event.optionId, $event.category)">
                     </quizzler-decision-button>
                 </div>

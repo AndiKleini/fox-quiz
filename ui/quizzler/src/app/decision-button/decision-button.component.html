@@ -6,7 +6,7 @@
     [disabled]= "isEvaluated"
     [class.active]="selectedDecision === 'POSITIVE'"
     (click)="setCategory( optionId , 'POSITIVE' )">
-    {{ leftCategoryName }}
+    {{ positiveCategoryName }}
   </button>
   <button 
     [attr.data-testid]="optionId"
@@ -15,6 +15,6 @@
     [disabled]= "isEvaluated"
     [class.active]="selectedDecision === 'NEGATIVE'"
     (click)="setCategory( optionId , 'NEGATIVE')">
-    {{ rightCategoryName }}
+    {{ negativeCategoryName }}
   </button>
 </div>
