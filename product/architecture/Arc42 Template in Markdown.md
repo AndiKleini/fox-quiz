@@ -6,9 +6,9 @@ The tool is intended to run a quizz with multiple anoymous participants (quizzer
 Requirements Overview
 ---------------------
 
--   The quizzers can join a quizz by scanning a QR Code or clicking on a provided landing URL.
--   The quizzers can naviagte through the questions on their own
--   Whenever a participant submits an answer the evaluation is displayed as response to the participant
+-   The quizzers can join a quiz by scanning a QR Code or clicking on a provided landing URL.
+-   The quizzers can navigate through the questions on their own.
+-   Whenever a participant submits an answer the evaluation is displayed as response to the participant.
 -   The trainer can access statistical data to the quizz during and after the run.
 
 Quality Goals 
