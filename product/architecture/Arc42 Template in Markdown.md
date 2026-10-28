@@ -14,13 +14,13 @@ Requirements Overview
 Quality Goals 
 -------------
 
-The top three quality goals for the architecture, in priority order:
+The quality goals for the architecture, in priority order:
 
 | Priority | Quality Goal | Motivation / Scenario |
 | -------- | ------------ | --------------------- |
-| 1 | **Availability** | A quiz session is live and time-boxed: participants and the moderator must be able to join, answer, and see results without interruption. The system stays responsive while a session runs, and a single failing pod must not take down the ongoing quiz (hence two replicas per application workload). |
-| 2 | **Security** | Correct answers must never leak to participants before evaluation — DTOs deliberately omit `correctOptionId` so the solution never reaches the client. |
-| 3 | **Usability** | Both the moderator and the participants use the app under time pressure during a live session. Joining a quiz and submitting an answer must be simple, self-explanatory, and give immediate visual feedback (e.g. the correct answer is highlighted immediately after submission). |
+| 1 | **Usability** | The trainer and the quizzers use the app under time pressure during a live session. Joining a quiz and submitting an answer must be simple, self-explanatory, and give immediate visual feedback (e.g. the correct answer is highlighted immediately after submission). |
+| 2 | **Operability** | Quizzler is deployed on Render only occasionally, for demonstrations. Setting up a demo must take no manual steps beyond the deployment itself: on its first start against an empty database the API creates the schema and the seed data on its own, and an instance can be thrown away and set up again at any time. Data does not have to outlive a demo. |
+| 3 | **Reliability** | Once a session is running, it must behave correctly for its whole duration, even though the infrastructure is not highly available. Whether a submission reaches the API depends on the network and cannot be guaranteed. But an answer the API has confirmed is never lost, and a failed submission is shown to the quizzer as an error, never as an evaluation. A quizzer who reloads the page or loses the connection briefly continues at the same question, the trainer's figures always match the confirmed answers, and a failure shows a clear error instead of a wrong or half-loaded state. Whether the service is up at all (cold starts, no replicas) is outside this goal; see *Operability*. |
 
 Stakeholders
 ------------
@@ -67,18 +67,33 @@ Solution Strategy
 
 **Product iterations**
 
-It is planned to deliver the product in iterations:
+The product is delivered in iterations:
 
-- ***Version 1:*** 
-Users can enter a single quizzround and go through the questions on their own. After each submission of an answer the result is dieplayed to the quizzer immediately. The trainer can view statistics to the current quizzrun on demand.
+- ***Version 1:***
+Quizzers join a quiz session and go through its questions on their own. After each submitted answer, the result is shown to the quizzer immediately. The trainer can see the statistics of a session while it runs and after it has ended. The tool is deployed fresh on demand to support particular sessions.
 
 - ***Version 2:***
 Has to be defined.
 
 **Technology stack**
-- Java Springboot for API
-- Angular for FE (Web)
-- PostgreSQL
+- Java / Spring Boot for the API
+- Angular for the frontend (web)
+- PostgreSQL as database, schema managed by Flyway
+- Testing:
+  - UI: Jest with `jest-preset-angular` for component and service tests.
+  - API: JUnit 5 with Spring Boot Test. Endpoints are tested end-to-end within the API through `WebTestClient`, collaborators are replaced with Mockito where needed. The tests run on H2 in PostgreSQL mode and apply the same Flyway migrations as production.
+  - There are no browser-based end-to-end tests. The harness pages (see below) are used instead to check UI states manually.
+
+**Approaches to the quality goals**
+
+| Quality goal | Approach | Details |
+| ------------ | -------- | ------- |
+| Usability | **Harness pages in the UI.** Every presentational component and trainer view has a development page under `/harness/*` that renders it with fixed data or a stub service. Every UI state (unanswered, evaluated, empty list, error, …) can be seen and reviewed in the browser without a backend or prepared data. | Building Block View, *quizzler-ui* |
+| Usability | **Immediate feedback.** The answer is evaluated on submission, and the question component highlights the solution in the same step. | Runtime View, Scenario 1 |
+| Operability | **Demo deployments on Render.** Quizzler is deployed only occasionally, for demonstrations, on Render's free tier: the UI as a static site, the API as a Docker web service, and a Render PostgreSQL database. An instance can be set up and thrown away at any time; data does not outlive a demo. Known limits of the free tier are accepted: cold starts after 15 minutes without traffic, and databases that expire after 30 days. | Deployment View; `product/review-api-render-2026-08-16.md` |
+| Operability | **Self-provisioning database.** On its first start against an empty database, the API creates the schema with Flyway and inserts the seed data with `SeedDataInitializer`. A demo needs no manual SQL. | ADR on Flyway |
+| Reliability | **Derived state instead of stored state.** The progress of an attempt is derived from its answers, and the position in the quiz is carried by the URL. Nothing can drift apart, and a reload resumes where the quizzer left off. | Design Decisions (progress of an attempt); Building Block View, *quizzler-ui* |
+| Reliability | **Fail fast and explicitly.** Domain exceptions are mapped to fixed HTTP status codes, and the UI shows the error page for every failed call, including a failed submission. At startup, Flyway with `ddl-auto=validate` and the seed data validation stop the API instead of letting it run on an inconsistent schema or invalid questions. | ADR on Flyway; `QuizAttemptExceptionHandler`, `QuizSessionExceptionHandler` |
 
 Building Block View
 ===================
@@ -126,13 +141,21 @@ Standalone-component application (no NgModules). All wiring is done in
 as routes, so the URL is the single source of truth for "where am I in the
 quiz" (`sessionId` / `attemptId` / `questionId`).
 
-Three layers:
+Four kinds of building blocks:
 
-- **Routed components** — one component per step of the quiz session.
-- **Presentational component** — `SinglepickComponent`, the only question-type
-  component so far; owned by the attempt step, never routed to directly.
+- **Routed components** — the quizzer flow (one component per step of a quiz
+  session) and the trainer views (session catalogue, invitation, dashboard).
+- **Presentational components** — never routed to directly. The question
+  components (`SinglepickComponent`, `MultipickComponent`, `DecisionComponent`)
+  share one contract, `QuestionComponent`, and its base class
+  `QuestionComponentBase`; the attempt step picks one by the question type.
+  `DecisionButtonComponent` and `DashboardQuestionComponent` are parts of a
+  question component and of the dashboard.
 - **Services** — root-provided, stateless HTTP facades over `quizzler-api`;
   they map the JSON payloads onto the plain data classes in `entities/`.
+- **Harnesses** — development pages under `/harness/*` that render one component
+  with fixed data or with a stub service, so that it can be exercised without a
+  backend.
 
 ```mermaid
 flowchart TB
@@ -144,111 +167,194 @@ flowchart TB
 
   app["AppComponent<br/><i>quizzler-app-root</i><br/>&lt;router-outlet&gt;"]
 
-  subgraph routed["Routed components"]
+  subgraph quizzer["Routed — quizzer flow"]
     direction TB
     sess["QuizSessionComponent<br/><i>/quiz-session/:sessionId</i>"]
     step["QuizAttemptStepComponent<br/><i>…/attempt/:attemptId/question/:questionId</i>"]
     fin["QuizAttemptStepFinalComponent<br/><i>…/attempt/:attemptId</i>"]
-    err["ErrorComponent<br/><i>/error</i>"]
   end
 
-  sp["SinglepickComponent<br/><i>quizzler-singlepick</i><br/>Reactive Forms"]
+  subgraph trainer["Routed — trainer views"]
+    direction TB
+    cat["SessionCatalogueComponent<br/><i>/session-catalogue</i>"]
+    inv["SessionStartInviteComponent<br/><i>/session-start-invite/:sessionId</i>"]
+    dash["SessionDashboardComponent<br/><i>/dashboard/:sessionId</i>"]
+  end
+
+  err["ErrorComponent<br/><i>/error</i>"]
+
+  subgraph qc["Question components"]
+    direction TB
+    base["QuestionComponentBase<br/><i>question/questioncomponent.ts</i>"]
+    sp["SinglepickComponent"]
+    mp["MultipickComponent"]
+    dec["DecisionComponent"]
+  end
+  decb["DecisionButtonComponent"]
+  dq["DashboardQuestionComponent"]
   spin["LoadingSpinnerComponent<br/>(standalone, currently unused)"]
+
+  harn["Harness…Component × 7<br/><i>/harness/*</i><br/>stub data · stub services"]
 
   subgraph svc["services/ — providedIn: 'root'"]
     direction TB
     ss["SessionService"]
     qas["QuizAttemptService"]
     qs["QuestionService"]
+    scs["SessionCatalogueService"]
+    sds["SessionDashboardService"]
   end
 
-  ent["entities/<br/>QuizSession · QuizAttempt · Answer<br/>SinglePickQuestion · SingePickOption"]
+  ent["entities/<br/>QuizSession · QuizAttempt · Answer · QuestionAnswer<br/>Question (SinglePick · MultiPick · Decision)<br/>SessionPage · SessionListItem · SessionDashboard · DashboardQuestionPage"]
   http["HttpClient"]
   api(["quizzler-api (REST)"])
 
   main --> cfg --> app
   cfg -.-> rts
-  rts -.->|activates| routed
-  app --> routed
+  rts -.->|activates| quizzer & trainer & err & harn
+  app --> quizzer & trainer
 
-  step -->|"child component"| sp
+  step -->|"@switch on question type"| sp & mp & dec
+  sp & mp & dec -.->|extends| base
+  dec -->|"one per statement"| decb
+  dash -->|"one per question"| dq
+  cat -->|"statistics · invite"| dash & inv
 
-  sess -->|getSessionById| ss
-  sess -->|createAttempt| qas
+  harn -.->|wraps| qc & trainer
+
+  sess -->|"getSessionById · createAttempt"| ss & qas
   step -->|"getAttempt · submitAnswer"| qas
-  sp   -->|getSinglePickQuestionById| qs
+  sp & mp & dec -->|"get…QuestionById"| qs
+  cat & inv -->|"getSessions · getSession"| scs
+  dash -->|"getDashboard · getQuestions"| sds
 
-  ss & qas & qs --> http --> api
-  ss & qas & qs -.->|"maps to"| ent
+  ss & qas & qs & scs & sds --> http --> api
+  svc -.->|"maps to"| ent
 
   classDef comp fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
   classDef service fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
   classDef ext fill:#f1f5f9,stroke:#64748b,color:#334155;
   classDef unused fill:#f8fafc,stroke:#cbd5e1,color:#94a3b8,stroke-dasharray: 4 3;
-  class app,sess,step,fin,err,sp comp;
-  class ss,qas,qs service;
+  class app,sess,step,fin,cat,inv,dash,err,base,sp,mp,dec,decb,dq comp;
+  class ss,qas,qs,scs,sds service;
   class http,api,ent,main,cfg,rts ext;
-  class spin unused;
+  class spin,harn unused;
 ```
 
 | Building block | Responsibility |
 | -------------- | -------------- |
 | `AppComponent` | Application shell; hosts the `<router-outlet>`. Holds no quiz state. |
 | `QuizSessionComponent` | Landing page for a session. Loads the session (`SessionService`), renders "not found" for the default session, and on *Start Quiz* creates an attempt (`QuizAttemptService`) and navigates to the first question. |
-| `QuizAttemptStepComponent` | **Controller of one quiz step.** Owns the answer state (`selectedOptionId`, `correctOption`, `isCorrect`, `isSubmitEnabled`), the question sequence of the attempt, the unified *Submit / Next* button and all navigation (next question or final step). |
-| `SinglepickComponent` | Renders one single-pick question and captures the selection via a Reactive Form. Loads the question itself, reports validity upwards, and applies the `selected` / `correct` / `false` highlighting once evaluated. Knows nothing about attempts, navigation or submission. |
+| `QuizAttemptStepComponent` | **Controller of one quiz step.** Owns the answer state (`selectedAnswer`, `correctAnswer`, `isCorrect`, `isSubmitEnabled`), the question sequence of the attempt, the unified *Submit / Next* button and all navigation (next question or final step). Renders the question component matching the type of the current question. |
+| `QuestionComponentBase` | Contract (`QuestionComponent`) and base class of the question components. Holds everything that does not depend on the question type, including setting `isCorrect` once the solution arrives. |
+| `SinglepickComponent` | Renders a single-pick question and captures the one selected option via a Reactive Form. |
+| `MultipickComponent` | Renders a multi-pick question. Submittable once as many options are selected as the question asks for; further options are locked until one is deselected. |
+| `DecisionComponent` | Renders a decision question: every statement is assigned to one of the two categories via a `DecisionButtonComponent`. |
+| `DecisionButtonComponent` | The two category buttons of one statement; reports the chosen category to `DecisionComponent`. |
 | `QuizAttemptStepFinalComponent` | Completion page of an attempt; purely presentational, reads its ids from the route. |
+| `SessionCatalogueComponent` | The trainer's list of all sessions (REQ_7): debounced search over all sessions, loaded slice by slice while scrolling; links each session to its dashboard and its invitation. |
+| `SessionStartInviteComponent` | Shows one session to the room (REQ_9): its start address as a QR code and as text to copy. Displays nothing else. |
+| `SessionDashboardComponent` | Trainer dashboard of a session (REQ_5): the attempt figures and the questions with their answer figures, loaded slice by slice while scrolling. Discloses the solutions, so it must not be reachable by a quizzer (REQ_8). |
+| `DashboardQuestionComponent` | One question of the dashboard: title, type, answer figures and the per-option figures behind an accordion. |
 | `ErrorComponent` | Generic error page; every failing service call routes here. |
 | `LoadingSpinnerComponent` | Standalone spinner, not referenced by any template yet (the session page renders a plain "Loading…" text instead). |
-| `services/` | Thin HTTP facades (`SessionService`, `QuizAttemptService`, `QuestionService`), root-provided and stateless. |
-| `entities/` | Plain data classes shared as HTTP response types and view models. |
+| `Harness…Component` | Development pages under `/harness/*`, one per presentational component or trainer view. They provide fixed data or replace the service with a stub, so the component can be exercised without a backend. |
+| `services/` | Thin HTTP facades (`SessionService`, `QuizAttemptService`, `QuestionService`, `SessionCatalogueService`, `SessionDashboardService`), root-provided and stateless. |
+| `entities/` | Plain data classes shared as HTTP response types and view models. `QuestionAnswer` and its subclasses hold the type-specific rules of an answer (size, comparison). |
 
 **Communication between attempt step and question component**
 
-The parent/child contract deliberately mixes two mechanisms:
+The contract is defined once by `QuestionComponent` and mixes two mechanisms:
 
 | Direction | Mechanism | Members |
 | --------- | --------- | ------- |
-| Parent → child | `input()` (read-only) | `questionId`, `correctOption` |
+| Parent → child | `input()` (read-only) | `questionId`, `correctAnswer` |
 | Child → parent | `output()` | `isSubmitEnabled` |
-| Child → parent | **shared `WritableSignal` passed as input** | `selectedOptionId`, `isCorrect` |
+| Child → parent | **shared `WritableSignal` passed as input** | `selectedAnswer`, `isCorrect` |
 
 Passing writable signals down (instead of a second `output()`) lets the child
 push the current selection and the correctness verdict into the parent's state
 without an event round-trip, at the price of the child writing into state it
 does not own. This is the one place in the frontend where the
-"data down / events up" rule is broken — it should be revisited when a second
-question type is added and the contract has to be generalised.
+"data down / events up" rule is broken. The contract was generalised for
+multi-pick and decision questions via `QuestionAnswer`, but the mechanism was
+kept.
 
 ### quizzler-api (`com.quizzler.api`)
 
-Classic layered Spring Boot application (controller → service → repository → domain).
+Spring Boot application divided into the two bounded contexts **questions** and
+**session** (see the corresponding ADR in *Design Decisions*). Each context is
+layered internally (controller → service → repository → domain) and maps to its
+own DTOs. *session* reaches *questions* only through the published interface
+`questions.api`, translated by its own anti-corruption layer `session.acl`.
+`bootstrap` and `config` belong to neither context.
+
+The API is read-only apart from attempts and answers: questions and sessions
+are created only from the seed data by `SeedDataInitializer`.
 
 ```mermaid
 flowchart TB
-  qc["controller/<br/>Question · QuizSession · QuizAttempt · SessionDashboard"]
-  qs["service/<br/>Question · Answer · QuizAttempt · QuizSession · SessionDashboard"]
-  qr["repository/ (Spring Data JPA)"]
-  qd["domain/ (entities: Question, SinglePickQuestion, QuizSession, QuizAttempt, ...)"]
-  qcfg["config/WebConfig (CORS)"]
-  qb["bootstrap/SeedDataInitializer"]
-  qdto["dto/ (wire models)"]
+  subgraph questions["questions — the question catalogue"]
+    direction TB
+    q_ctl["controller/<br/>QuestionController<br/><i>GET /question/{id}</i>"]
+    q_svc["service/<br/>QuestionService · QuestionQueryService"]
+    q_api["api/ — published interface<br/>QuestionQueries · QuestionView · OptionView · QuestionType"]
+    q_repo["repository/<br/>QuestionRepository"]
+    q_dom["domain/<br/>Question (SINGLE_TABLE): SinglePick · MultiPick · Decision<br/>QuestionOption · OptionState"]
+    q_dto["dto/<br/>SinglePick · MultiPick · Decision QuestionDto"]
+  end
 
-  qc --> qs --> qr --> qd
-  qc -.-> qdto
-  qs -.-> qcfg
-  qb -.-> qr
+  subgraph session["session — sessions, attempts, answers, dashboard"]
+    direction TB
+    s_ctl["controller/<br/>QuizSessionController <i>/session</i><br/>QuizAttemptController <i>/session/{id}/attempt</i><br/>SessionDashboardController <i>/session/{id}/dashboard</i><br/>one exception handler per controller"]
+    s_svc["service/<br/>SessionCatalogService · QuizAttemptService<br/>AnswerService · SessionDashboardService<br/>domain exceptions"]
+    s_repo["repository/<br/>QuizSession · QuizAttempt · Answer Repository"]
+    s_dom["domain/<br/>QuizSession · QuizAttempt · Answer"]
+    s_q["domain/question/<br/>QuestionLookup (port) · SessionQuestion<br/>SessionOption · Solution · QuestionKind"]
+    s_acl["acl/<br/>QuestionsTranslator"]
+    s_dto["dto/"]
+  end
+
+  boot["bootstrap/<br/>SeedDataInitializer"]
+  cfg["config/<br/>WebConfig (CORS) · ErrorAttributesConfig"]
+  db[("PostgreSQL<br/>schema by Flyway")]
+
+  q_ctl --> q_svc --> q_repo --> q_dom
+  q_svc -.->|implements| q_api
+  q_ctl -.-> q_dto
+
+  s_ctl --> s_svc --> s_repo --> s_dom
+  s_svc --> s_q
+  s_acl -.->|implements| s_q
+  s_acl -->|uses| q_api
+  s_ctl -.-> s_dto
+
+  boot -->|"seeds both contexts"| q_repo & s_repo
+  q_repo & s_repo --> db
+
+  classDef ctx fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+  classDef port fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
+  classDef ext fill:#f1f5f9,stroke:#64748b,color:#334155;
+  class q_ctl,q_svc,q_repo,q_dom,q_dto,s_ctl,s_svc,s_repo,s_dom,s_dto ctx;
+  class q_api,s_q,s_acl port;
+  class boot,cfg,db ext;
 ```
 
 | Component | Responsibility |
 | --------- | -------------- |
-| `controller/` | REST endpoints (questions, sessions, attempts, session dashboard). Maps to/from DTOs only. `SessionDashboardController` is the trainer-facing one and the surface REQ_8 has to protect. |
-| `service/` | Business logic; validates ownership and maps domain entities to DTOs. `SessionDashboardService` owns the counting rules of REQ_5 (latest answer per attempt, all-or-nothing correctness, per-option picks). |
-| `repository/` | `JpaRepository` interfaces over the domain entities. |
-| `domain/` | JPA entities; `Question` is abstract (JOINED inheritance) with `SinglePickQuestion`. |
-| `dto/` | Wire-format types; `SinglePickQuestionDto` deliberately omits `correctOptionId`. The `Dashboard*` types are the exception: they carry the solution on purpose and are served only through the trainer dashboard. |
-| `config/` | `WebConfig` (CORS). |
-| `bootstrap/` | `SeedDataInitializer` — idempotent seed data on first startup. |
+| `questions.controller` | `GET /question/{id}`: serves one question of any type to the question components of the UI. |
+| `questions.service` | `QuestionService` loads a question and maps it to its DTO. `QuestionQueryService` implements the published interface for other contexts. |
+| `questions.api` | Published interface of *questions*: `QuestionQueries` and the read models `QuestionView` / `OptionView`. The only part of *questions* that another context may use. |
+| `questions.domain` | JPA entities. `Question` is abstract with `SINGLE_TABLE` inheritance and the discriminator `type` (`SINGLE_PICK`, `MULTI_PICK`, `DECISION`). The solution is stored per option as `OptionState`. |
+| `questions.dto` | Wire format of a question. The options carry only id and text, never their state, so the solution never reaches the client before the answer is submitted. |
+| `session.controller` | `QuizSessionController` (list and single session), `QuizAttemptController` (attempts and answer submission), `SessionDashboardController` (trainer dashboard, the surface REQ_8 has to protect). Each has its own exception handler that maps the domain exceptions to fixed HTTP status codes. |
+| `session.service` | `SessionCatalogService` reads sessions, `QuizAttemptService` creates and reads attempts, `AnswerService` evaluates and stores a submitted answer, `SessionDashboardService` owns the counting rules of REQ_5 (latest answer per attempt, all-or-nothing correctness, per-option picks). The services throw domain exceptions and know no HTTP status codes. |
+| `session.domain` | JPA entities `QuizSession`, `QuizAttempt`, `Answer`. Questions are referenced by id only. |
+| `session.domain.question` | *session*'s own view of a question: the port `QuestionLookup` and the value types `SessionQuestion`, `SessionOption`, `Solution`, `QuestionKind`. |
+| `session.acl` | `QuestionsTranslator` implements `QuestionLookup` on top of `questions.api`. It is the only class of *session* that knows *questions*. |
+| `session.dto` | Wire format of sessions, attempts, answers and the dashboard. `AnswerDto` returns the correct options only after a submission. The `Dashboard*` types carry the solution on purpose and are served only by the trainer dashboard. |
+| `config/` | `WebConfig` (CORS) and `ErrorAttributesConfig`, which removes the request path from default error responses. |
+| `bootstrap/` | `SeedDataInitializer`: the only way questions and sessions come into the system. Inserts the seed data of both contexts on first startup and refuses invalid seed data. Spans both contexts and therefore belongs to neither. |
 
 ### quizzler-db (PostgreSQL schema)
 
@@ -257,33 +363,30 @@ persistence structure *inside* `quizzler-api` and therefore documented here at
 level 2 (the deployment of the PostgreSQL instance is described in the
 Deployment View).
 
-The schema is not hand written and there is no migration tool: Hibernate derives
-it from the JPA entities in `domain/` and applies it with
-`spring.jpa.hibernate.ddl-auto=update`. The ER model below is therefore a
-projection of the domain model, not an independently designed one — the entities
-are the source of truth.
+The schema is managed by Flyway: versioned SQL migrations in
+`api/quizzler/src/main/resources/db/migration` are applied on every start of the
+API, and Hibernate only validates the entities against the result
+(`spring.jpa.hibernate.ddl-auto=validate`, see the ADR on Flyway in *Design
+Decisions*). The migrations are the source of truth, and Hibernate checks that
+the entities match them. Flyway's own bookkeeping table `flyway_schema_history`
+is not shown below.
 
 ```mermaid
 erDiagram
-  quiz_specification            ||--o{ quiz_specification_question : "lists"
-  quiz_specification            ||--o{ quiz_session               : "is instantiated as"
+  quiz_session                  ||--o{ quiz_session_question      : "lists"
   quiz_session                  ||--o{ quiz_attempt               : "is played as"
   quiz_attempt                  ||--o{ answer                     : "collects"
   answer                        ||--o{ answer_selected_option     : "holds"
   question                      ||--o{ question_option            : "offers"
 
-  quiz_specification_question   }o..|| question                   : "references (no FK)"
+  quiz_session_question         }o..|| question                   : "references (no FK)"
   answer                        }o..|| question                   : "answers (no FK)"
   answer_selected_option        }o..|| question_option            : "references (no FK)"
 
-  quiz_specification {
-    bigint id PK
-  }
-
-  quiz_specification_question {
-    bigint quiz_specification_id FK "owner"
-    int    position              "0-based order of the question in the quiz"
-    bigint question_id           "soft reference to question.id"
+  quiz_session_question {
+    bigint  quiz_session_id PK, FK "owner"
+    integer position        PK     "0-based order of the question in the session"
+    bigint  question_id            "soft reference to question.id"
   }
 
   question {
@@ -303,9 +406,9 @@ erDiagram
   }
 
   quiz_session {
-    bigint  id                    PK
-    varchar public_id             UK "id used in URLs and by the API"
-    bigint  quiz_specification_id FK "not null"
+    bigint  id        PK
+    varchar public_id UK "id used in URLs and by the API"
+    varchar name         "shown to the trainer and the quizzers"
   }
 
   quiz_attempt {
@@ -322,18 +425,17 @@ erDiagram
   }
 
   answer_selected_option {
-    bigint answer_id FK "owner"
-    bigint option_id    "soft reference to question_option.id"
+    bigint answer_id PK, FK "owner"
+    bigint option_id PK     "soft reference to question_option.id"
   }
 ```
 
 | Table | Purpose |
 | ----- | ------- |
-| `quiz_specification` | The reusable definition of a quiz: which questions, in which order. Holds no state of a run. |
-| `quiz_specification_question` | Collection table of the specification; `position` fixes the question order. |
 | `question` | All question types in one table (`SINGLE_TABLE` inheritance); `type` is the discriminator. The only subtype-specific columns are the two category labels of a decision question, null for every other type. |
 | `question_option` | The options of a question. `state` carries the correctness — it is stored as an explicit numeric code so further states can be added without reinterpreting existing rows. |
-| `quiz_session` | A quiz specification handed out to participants under a `public_id`. |
+| `quiz_session` | A quiz handed out to participants under a `public_id`, with its name. Created only from the seed data. |
+| `quiz_session_question` | Collection table of the session: which questions, in which order; `position` fixes the order. |
 | `quiz_attempt` | One participant's run through a session, addressed by its own `public_id`. |
 | `answer` | One submission for one question of an attempt, with its timestamp. |
 | `answer_selected_option` | The options selected in that submission. |
@@ -344,7 +446,7 @@ appears in URLs and in the API, so the sequential primary keys are never
 exposed and cannot be enumerated by guessing.
 
 **Soft references.** Three references are plain `bigint` columns without a
-foreign key constraint: `quiz_specification_question.question_id`,
+foreign key constraint: `quiz_session_question.question_id`,
 `answer.question_id` and `answer_selected_option.option_id`. They are modelled
 as values, not as associations, which decouples an answered attempt from the
 question catalogue — but the database does not protect them, so deleting a
@@ -744,12 +846,12 @@ flowchart LR
 | Invitation | Label and question count of the session a trainer publishes to the quizzers (REQ_9). |
 | Dashboard | The trainer's statistics of a session: attempt figures, and per-question and per-option figures (REQ_5). |
 
-*Model.* Entities `QuizSpecification`, `QuizSession`, `QuizAttempt` and `Answer`. Tables: `quiz_specification`, `quiz_specification_question`, `quiz_session`, `quiz_attempt`, `answer`, `answer_selected_option`.
+*Model.* Entities `QuizSession`, `QuizAttempt` and `Answer`. Tables: `quiz_session`, `quiz_session_question`, `quiz_attempt`, `answer`, `answer_selected_option`.
 
 ***Relationship between the contexts***
 
 - *questions* is upstream and *session* is downstream. Dependencies point from session to questions only; questions never depends on session.
-- Session references questions and options **by id only**, never through an association to a question entity. In the schema, the boundary consists exactly of the soft references without a foreign key: `quiz_specification_question.question_id`, `answer.question_id` and `answer_selected_option.option_id`.
+- Session references questions and options **by id only**, never through an association to a question entity. In the schema, the boundary consists exactly of the soft references without a foreign key: `quiz_session_question.question_id`, `answer.question_id` and `answer_selected_option.option_id`.
 - Session conforms to the question types of questions: `QuestionType` appears in its wire formats (`QuestionDescriptorDto`, `DashboardQuestionDto`).
 - Session needs question data in three places:
   - `AnswerService` needs the solution of the answered question, which it returns with every submitted answer.
@@ -976,6 +1078,26 @@ Design Decisions
     - REQ_8 stays enforceable by path and method: the trainer-only list is exactly `GET /session`, while `GET /session/{publicId}` and `POST /session/{publicId}/attempt…` stay public. The REQ_7 ADR's option of protecting trainer endpoints by moving a whole controller below a prefix no longer applies to the list; moving it below a prefix later means taking it out of `QuizSessionController` again.
     - The *Alternatives* of the bounded-context ADR above refer to the REQ_7 ADR for the split by audience into separate controller classes. For the session list this no longer holds; the dashboard keeps its own `SessionDashboardController`.
     - `SessionCatalogControllerTests` keeps its name for the end-to-end tests of the list and of the single session, although the controller it is named after no longer exists.
+    - *Update 2026-10-28:* `POST /session`, `QuizSessionService` and `QuizSessionDto` were removed on purpose. Questions and sessions are created only from the seed data, so `QuizSessionController` serves only `GET /session` and `GET /session/{publicId}`.
+
+- **ADR: the database schema is managed by Flyway migrations; Hibernate only validates it.** *(accepted, 2026-10-28 — maintenance)*
+
+    *Context.* Until now Hibernate derived the schema from the JPA entities and applied it with `spring.jpa.hibernate.ddl-auto=update`. That mode only adds tables and columns. It never drops a table or column, never changes a type or constraint, and cannot backfill data. Each removal left a trap in existing databases: `quiz_attempt.question_id NOT NULL` survived the removal of `QuizAttempt.questionId` and broke every new attempt, and the folded-in `quiz_specification` table is still present in every database created before that change. Neither problem could be caught by the tests, because they built a fresh H2 schema with `create-drop`. Demo instances on Render are set up from scratch and must get exactly the schema the code expects, with no manual SQL (see quality goal *Operability*).
+
+    *Decision.* Flyway (`flyway-core`, version managed by Spring Boot 2.7) owns the schema.
+    - Migrations are plain SQL scripts in `api/quizzler/src/main/resources/db/migration`, named `V<n>__<subject>.sql`. `V1__baseline.sql` reproduces the schema Hibernate generated from the entities at the time Flyway was introduced. The two cross-context id references (`quiz_session_question.question_id`, `answer.question_id`) deliberately stay without a foreign key, in line with the bounded-context ADR.
+    - Spring Boot runs Flyway on every start of the API, before the JPA layer and before `SeedDataInitializer`. No separate Flyway command or deploy step is needed.
+    - `spring.jpa.hibernate.ddl-auto=validate`: Hibernate no longer changes the schema. It checks at startup that the entities match it, and the API refuses to start if they don't.
+    - The tests run the same migrations on H2 in `MODE=PostgreSQL` with `validate`, so every test run checks that the migrations and the entities fit together.
+
+    *Alternatives.* **Keeping `ddl-auto=update`** was rejected for the reasons in the context. **Liquibase** would do the job as well. It was rejected because its changelog format (XML/YAML) is a second language next to SQL, and its database independence buys nothing for a project that runs on PostgreSQL only. **Generating migrations from the entities** (e.g. Hibernate's schema export) was rejected as the ongoing workflow: the generated DDL carries hash-named constraints and cannot express data migrations. It was used once to derive the baseline.
+
+    *Consequences.*
+    - Every schema change is a new script plus the matching entity change. An applied script must never be edited: Flyway stores a checksum for each and refuses to start if one changes.
+    - Databases created by `ddl-auto=update` have no Flyway history, and Flyway refuses to migrate a non-empty schema without one. They have to be dropped and recreated once: the local database, the docker-compose volume `quizzler-db-data` and the KIND PVC. This also removes the leftovers described above. A database whose data must be kept would need `spring.flyway.baseline-on-migrate` instead, which is not used, because no such database exists yet.
+    - Dropping a database and starting over remains possible at any time. Flyway rebuilds the schema from the scripts and the seed data is inserted again.
+    - As long as no instance holds data worth keeping, applied scripts may still be changed, provided that every database is recreated afterwards. Once that changes, new scripts are the only way to change the schema.
+    - Flyway 8.5 is not tested against the H2 version used by the tests and logs a warning about it. This is accepted, because H2 runs the tests only.
 
 Quality Requirements 
 ====================
@@ -995,11 +1117,8 @@ Risks and Technical Debts
 
 **Technical Debts**
 
-- Foreign Key not generated on quiz_attempt to session. 
 - QuizAttemptController -> rename publicId to sessionId for better readability
-- Foreign Key not generated on answer to attempt
 - Transactional annotation on QuizAttemptService are only necessary for test run against h2
-- **Pending schema migration:** `QuizAttempt.questionId` was removed (the attempt's position is derived from its answers, see *Design Decisions*), but `spring.jpa.hibernate.ddl-auto=update` never drops columns. Any database provisioned before that change still carries `quiz_attempt.question_id NOT NULL`, and inserting a new attempt violates it. Run `ALTER TABLE quiz_attempt DROP COLUMN question_id;` against every existing instance (the docker-compose volume `quizzler-db-data` and the KIND PVC). Fresh databases are unaffected, and the test suite cannot catch this because it runs `create-drop` on H2.
 
 Glossary 
 ========
