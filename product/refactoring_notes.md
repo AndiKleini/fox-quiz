@@ -62,6 +62,16 @@ suggested order of implementation. Each task names the quality goal it serves.
 ### Update the README (Maintainability)
 - **Problem:** The README is partially stale (mentions Karma / `ng test`; the project uses Jest).
 
+### Remove the single pick bridge from the answer submission (Maintainability)
+- **Problem:** `QuizAttemptService.submitAnswer` still sends the scalar `selectedOptionId`
+  next to `selectedOptionIds`, and maps the response through `toOptionIds`, which falls back
+  to the scalar `selectedOptionId` / `correctOptionId`. The API has delivered the id lists
+  since REQ_3: `AnswerSubmissionDto` ignores the scalar field and `AnswerDto` no longer
+  sends it, so the bridge is dead code.
+- **Proposal:** Send only `{ questionId, selectedOptionIds }`, make both id lists required
+  in `AnswerResponse`, delete `toOptionIds` and the BRIDGE comment, and remove the spec
+  `submitAnswer_when_response_holds_scalar_option_ids_maps_them_to_single_element_lists`.
+
 ## Done
 - Remove the HTTP status codes from `SessionCatalogService` and `SessionDashboardService`. The
   services throw `SessionNotFoundException`, which is mapped by controller-specific exception

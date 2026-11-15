@@ -673,82 +673,11 @@ Deployment View
 Infrastructure Level 1 
 ----------------------
 
-**Environment: KIND (local single-node Kubernetes)**
+**Environment: Render (demo deployment)**
 
-The deployment artifacts live in `kind-deployment/`. The whole system runs on a
-single-node KIND cluster (one Docker container acting as the Kubernetes node),
-fronted by an nginx ingress and reachable from the developer host through
-host-port mappings.
-
-```mermaid
-flowchart TB
-    browser["Web browser<br/>resolves *.localhost &rarr; 127.0.0.1"]
-    tools["Management tools<br/>psql &middot; DBeaver"]
-
-    subgraph host["Developer host &mdash; localhost"]
-        h80["TCP :80"]
-        h5432["TCP :5432"]
-    end
-
-    subgraph node["KIND node &middot; Docker container quizzler-control-plane &middot; single control-plane node"]
-        direction TB
-
-        subgraph nsing["namespace: ingress-nginx"]
-            ctrl["ingress-nginx-controller<br/>Deployment x1 &middot; hostPort 80/443"]
-        end
-
-        subgraph nsq["namespace: quizzler"]
-            qui["quizzler-ui<br/>Deployment x2 &middot; nginx :80"]
-            qapi["quizzler-api<br/>Deployment x2 &middot; Spring Boot :8080"]
-            qdb[("quizzler-db<br/>Deployment x1 &middot; PostgreSQL :5432<br/>PVC quizzler-db-data")]
-        end
-    end
-
-    browser -->|HTTP| h80
-    tools --> h5432
-
-    h80 --> ctrl
-    ctrl -->|"Host: quizzler.localhost"| qui
-    ctrl -->|"Host: api.quizzler.localhost"| qapi
-
-    h5432 -->|"NodePort 30432"| qdb
-
-    qapi -->|JDBC| qdb
-
-    classDef infra fill:#eef2ff,stroke:#8899cc;
-    classDef app fill:#eefaee,stroke:#88aa88;
-    class ctrl,qdb infra;
-    class qui,qapi app;
-```
-
-Motivation
-
-:   A KIND cluster reproduces a realistic Kubernetes topology (namespaces,
-    Deployments, Services, ingress, NodePort) on a single developer machine, so
-    rolling updates and the two-replica-per-pod layout can be exercised without
-    cloud infrastructure. The application is isolated in its own `quizzler`
-    namespace to keep ownership and blast radius clear. Browser-facing traffic
-    enters through one nginx ingress on port 80 using host-based rules, while
-    east-west calls use in-cluster service DNS.
-
-Quality and/or Performance Features
-
-:   Every application pod runs **two replicas** (`*-ui`, `*-api`) for rolling,
-    zero-downtime updates; the stateful PostgreSQL pod runs a **single** replica
-    bound to a `ReadWriteOnce` PVC so data survives pod restarts. A host-port
-    mapping exposes the database (5432) on localhost for management tooling. The
-    deployment is driven by a unique, content-distinguishing image tag per
-    `deploy.sh` run, so `kubectl apply` rolls pods only when an image actually
-    changed.
-
-Mapping of Building Blocks to Infrastructure
-
-:   | Building block | Namespace | Workload | Replicas | Reached via |
-    |----------------|-----------|----------|----------|-------------|
-    | quizzler-ui  | quizzler  | Deployment (nginx) | 2 | ingress `quizzler.localhost` |
-    | quizzler-api | quizzler  | Deployment (Spring Boot) | 2 | ingress `api.quizzler.localhost` |
-    | quizzler-db  | quizzler  | Deployment (PostgreSQL) + PVC | 1 | ClusterIP DNS; host `localhost:5432` (NodePort 30432) |
-    | ingress controller | ingress-nginx | Deployment (hostPort 80/443) | 1 | host `localhost:80` |
+TODO: Describe the Render deployment: the UI as a static site, the API as a
+Docker web service and a Render PostgreSQL database (see *Operability* in the
+Solution Strategy and `product/review-api-render-2026-08-16.md`).
 
 **Environment: Docker Compose (local whole-system bring-up)**
 
@@ -756,7 +685,7 @@ Defined in the top-level `docker-compose.yml`. The entire system — the Angular
 frontend, the backend API and its PostgreSQL database — runs as containers on a
 single Docker bridge network. Every container is published on `localhost` so the
 hard-coded `localhost` URLs baked into the Angular bundle resolve unchanged. This
-is the "first testing step" toward the KIND deployment above.
+is the local whole-system setup.
 
 ```mermaid
 flowchart TB
@@ -809,10 +738,10 @@ Motivation
 
 Quality and/or Performance Features
 
-:   Each service runs as a **single** container (no replicas — high availability
-    is the KIND environment's concern). A named **volume** persists the database
-    across restarts, and `quizzler-api`'s idempotent `SeedDataInitializer` seeds
-    `quizzler-db` on first healthy startup.
+:   Each service runs as a **single** container (no replicas). A named
+    **volume** persists the database across restarts, and `quizzler-api`'s
+    idempotent `SeedDataInitializer` seeds `quizzler-db` on first healthy
+    startup.
 
 Mapping of Building Blocks to Infrastructure
 

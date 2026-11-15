@@ -1,8 +1,8 @@
 # Whole-system bring-up for local testing.
 #
-# This is the "first testing step" toward the KIND deployment: every container
-# is exposed on localhost so the browser-facing URLs the Angular app hard-codes
-# (http://localhost:8080, :4200) resolve without any code change.
+# Every container is exposed on localhost so the browser-facing URLs the
+# Angular app hard-codes (http://localhost:8080, :4200) resolve without any
+# code change.
 #
 # Host port map:
 #   quizzler-ui   -> http://localhost:4200
