@@ -89,7 +89,7 @@ Has to be defined.
 | Quality goal | Approach | Details |
 | ------------ | -------- | ------- |
 | Usability | **Harness pages in the UI.** Every presentational component and trainer view has a development page under `/harness/*` that renders it with fixed data or a stub service. Every UI state (unanswered, evaluated, empty list, error, …) can be seen and reviewed in the browser without a backend or prepared data. | Building Block View, *quizzler-ui* |
-| Usability | **Immediate feedback.** The answer is evaluated on submission, and the question component highlights the solution in the same step. | Runtime View, Scenario 1 |
+| Usability | **Immediate feedback.** The answer is evaluated on submission, and the question component highlights the solution in the same step. | Runtime View, Scenario 2 |
 | Operability | **Demo deployments on Render.** Quizzler is deployed only occasionally, for demonstrations, on Render's free tier: the UI as a static site, the API as a Docker web service, and a Render PostgreSQL database. An instance can be set up and thrown away at any time; data does not outlive a demo. Known limits of the free tier are accepted: cold starts after 15 minutes without traffic, and databases that expire after 30 days. | Deployment View; `product/review-api-render-2026-08-16.md` |
 | Operability | **Self-provisioning database.** On its first start against an empty database, the API creates the schema with Flyway and inserts the seed data with `SeedDataInitializer`. A demo needs no manual SQL. | ADR on Flyway |
 | Reliability | **Derived state instead of stored state.** The progress of an attempt is derived from its answers, and the position in the quiz is carried by the URL. Nothing can drift apart, and a reload resumes where the quizzer left off. | Design Decisions (progress of an attempt); Building Block View, *quizzler-ui* |
@@ -476,61 +476,101 @@ option belongs to needs no new column either — it is `question_option.state`.
 Runtime View 
 ============
 
-
-
-**Contents.**
-
-The runtime view describes concrete behavior and interactions of the
-system’s building blocks in form of scenarios from the following areas:
-
--   important use cases or features: how do building blocks execute
-    them?
-
--   interactions at critical external interfaces: how do building blocks
-    cooperate with users and neighboring systems?
-
--   operation and administration: launch, start-up, stop
-
--   error and exception scenarios
-
-Remark: The main criterion for the choice of possible scenarios
-(sequences, workflows) is their **architectural relevance**. It is
-**not** important to describe a large number of scenarios. You should
-rather document a representative selection.
-
-**Motivation.**
-
-You should understand how (instances of) building blocks of your system
-perform their job and communicate at runtime. You will mainly capture
-scenarios in your documentation to communicate your architecture to
-stakeholders that are less willing or able to read and understand the
-static models (building block view, deployment view).
-
-**Form.**
-
-There are many notations for describing scenarios, e.g.
-
--   numbered list of steps (in natural language)
-
--   activity diagrams or flow charts
-
--   sequence diagrams
-
--   BPMN or EPCs (event process chains)
-
--   state machines
-
--   …
-
 Scenarios
 ---------
 
-### Scenario 1 — Answering a question (QuizAttemptStepComponent ↔ SinglepickComponent)
+### Scenario 1 — Quiz run (trainer and attendees)
+
+The end-to-end flow of a quiz in a training: the trainer publishes a session,
+the attendees work through it in their own attempts, and the trainer follows
+the results. There is no explicit "start" of a session. A session can be
+answered as soon as it exists. Publishing only hands out its address, and
+every attendee starts an attempt of their own. Error paths (unknown session,
+failed call) all lead to the error page and are left out.
+
+```mermaid
+flowchart TB
+  subgraph trainer["Trainer"]
+    direction TB
+    t_start((" ")) --> t_cat["Open session catalogue<br/>/session-catalogue"]
+    t_cat --> t_pick["Search and pick a session"]
+    t_pick --> t_pub["Veröffentlichen<br/>/session-start-invite/:sessionId"]
+    t_pub --> t_qr["Show QR code and link<br/>(built in the browser,<br/>no API call)"]
+    t_qr --> t_dash["Open statistics<br/>/dashboard/:sessionId"]
+    t_dash --> t_view["Read started / finished attempts<br/>and picks per question<br/>(scroll loads more questions)"]
+    t_view --> t_more{"Attendees<br/>still answering?"}
+    t_more -->|yes| t_reload["Reload dashboard"] --> t_view
+    t_more -->|no| t_end(((" ")))
+  end
+
+  subgraph attendee["Attendee (one per device, in parallel)"]
+    direction TB
+    a_open["Scan QR code / open link<br/>/quiz-session/:sessionId"]
+    a_open --> a_start["Start Quiz"]
+    a_start --> a_q["Show question<br/>…/attempt/:attemptId/question/:questionId"]
+    a_q --> a_sel["Select option(s)"]
+    a_sel --> a_sub["Submit"]
+    a_sub --> a_fb["See own answer evaluated,<br/>solution highlighted"]
+    a_fb --> a_next{"Further question<br/>in attempt?"}
+    a_next -->|yes: Next| a_q
+    a_next -->|no| a_done["Congratulations page<br/>…/attempt/:attemptId"]
+    a_done --> a_end(((" ")))
+  end
+
+  subgraph api["quizzler-api"]
+    direction TB
+    s_list["List sessions, paged and filtered<br/>GET /session?search&page&size"]
+    s_sess["Read session<br/>(label, question count; 404 if unknown)<br/>GET /session/{s}"]
+    s_att["Create attempt with<br/>the session's question list<br/>POST /session/{s}/attempt"]
+    s_aget["Read attempt<br/>(question list)<br/>GET /session/{s}/attempt/{a}"]
+    s_qget["Read question<br/>(without solution)<br/>GET /question/{id}"]
+    s_ans["Evaluate and store answer,<br/>return solution<br/>POST /session/{s}/attempt/{a}/answer"]
+    s_dash["Aggregate attempts and answers<br/>GET /session/{s}/dashboard"]
+    s_dq["Picks per question, paged<br/>GET /session/{s}/dashboard/questions?page"]
+  end
+
+  t_cat <--> s_list
+  t_pub <--> s_sess
+  t_qr -. "QR code / link" .-> a_open
+  a_open <--> s_sess
+  a_start --> s_att --> a_q
+  a_q <--> s_aget
+  a_q <--> s_qget
+  a_sub --> s_ans --> a_fb
+  s_ans -. "stored answers" .-> s_dash
+  s_ans -. "stored answers" .-> s_dq
+  t_dash <--> s_dash
+  t_view <--> s_dq
+
+  classDef tr fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
+  classDef at fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+  classDef sys fill:#f1f5f9,stroke:#64748b,color:#334155;
+  class t_cat,t_pick,t_pub,t_qr,t_dash,t_view,t_reload tr;
+  class a_open,a_start,a_q,a_sel,a_sub,a_fb,a_done at;
+  class s_list,s_sess,s_att,s_aget,s_qget,s_ans,s_dash,s_dq sys;
+```
+
+Notes on the flow:
+
+- The attempt is the unit of an attendee's run. Its progress is derived from
+  its answers, and the URL carries the position, so a reload resumes the
+  current question.
+- The dashboard counts the latest answer per attempt and question. It is
+  read on demand, so the trainer sees new answers after a reload.
+- Scenario 2 zooms into the steps *Show question → Submit → Next* of the
+  attendee.
+
+### Scenario 2 — Answering a question (QuizAttemptStepComponent ↔ question component)
 
 Architecturally the most relevant frontend scenario: it shows the split of
 responsibilities between the *step controller* (state, submission, navigation)
 and the *question component* (rendering, selection, validity), and how the two
-signal-based directions of the contract are used.
+signal-based directions of the contract are used. The step does not know the
+question types: it picks the component by the `type` of the question's
+`QuestionDescriptor` (`quizzler-singlepick`, `quizzler-multipick`,
+`quizzler-decision`), and all three share the contract `QuestionComponent` in
+`QuestionComponentBase`. The diagram uses a single-pick question as the
+example.
 
 ```mermaid
 sequenceDiagram
@@ -538,7 +578,7 @@ sequenceDiagram
     actor U as Participant
     participant R as Router
     participant Step as QuizAttemptStepComponent
-    participant SP as SinglepickComponent
+    participant SP as SinglepickComponent<br/>(QuestionComponentBase)
     participant QAS as QuizAttemptService
     participant QS as QuestionService
     participant API as quizzler-api
@@ -549,20 +589,22 @@ sequenceDiagram
     activate Step
     Step->>QAS: getAttempt(sessionId, attemptId)
     QAS->>API: GET /session/{s}/attempt/{a}
-    API-->>QAS: QuizAttemptDto
+    API-->>QAS: QuizAttemptDto (questions: id + type)
     QAS-->>Step: QuizAttempt
-    Step->>Step: questionIds.set(attempt.questionIds)
+    Step->>Step: questions.set(attempt.questions)
+    Step->>Step: currentQuestionType() → SINGLE_PICK
+    Note over Step: @switch picks the question component by type
 
-    Step->>SP: render [questionId] [correctOption]<br/>[selectedOptionId] [isCorrect] (isSubmitEnabled)
+    Step->>SP: render [questionId] [correctAnswer] [selectedAnswer]<br/>[isCorrect] (isSubmitEnabled)
     activate SP
     SP->>QS: getSinglePickQuestionById(questionId)
     QS->>API: GET /question/{id}
-    API-->>QS: SinglePickQuestionDto (no correctOptionId)
+    API-->>QS: SinglePickQuestionDto (options: id + text only)
     QS-->>SP: SinglePickQuestion
     SP-->>U: render title, text, options
 
     U->>SP: select option
-    SP->>Step: selectedOptionId.update(id)
+    SP->>Step: selectedAnswer().set(new SinglePickAnswer(id))
     Note right of SP: written through the shared WritableSignal
     SP->>Step: isSubmitEnabled.emit(true)
     Note right of SP: form status VALID
@@ -570,27 +612,32 @@ sequenceDiagram
     deactivate SP
 
     U->>Step: click "Submit"
-    Step->>QAS: submitAnswer(sessionId, attemptId, questionId, selectedOptionId)
+    Step->>QAS: submitAnswer(sessionId, attemptId, questionId,<br/>selectedAnswer().toOptionIds())
     QAS->>API: POST /session/{s}/attempt/{a}/answer
-    API-->>QAS: AnswerDto (incl. correctOptionId)
+    API-->>QAS: AnswerDto (incl. correctOptionIds)
     QAS-->>Step: Answer
-    Step->>Step: correctOption.set(answer.correctOptionId)
+    Step->>Step: correctAnswer.set(answerOf(type, correctOptionIds))
 
     activate SP
-    Step->>SP: [correctOption] changed
+    Step->>SP: [correctAnswer] changed
     SP->>SP: isEvaluated() → true
-    SP->>Step: isCorrect.update(true) if selected == correct
-    SP-->>U: highlight correct/false, disable radios
+    SP->>Step: isCorrect().set(correctAnswer.equals(selectedAnswer()))
+    Note right of SP: effect in QuestionComponentBase
+    SP-->>U: highlight correct/false, disable inputs
     deactivate SP
     Step-->>U: button becomes "✓ Next" / "✗ Next"
 
     U->>Step: click "Next"
     alt further question in attempt
-        Step->>Step: reset correctOption, isCorrect,<br/>selectedOptionId, isSubmitEnabled
         Step->>Step: questionId.set(nextQuestionId)
+        Step->>Step: reset correctAnswer, isSubmitEnabled,<br/>isCorrect, selectedAnswer (noAnswer)
         Step->>R: navigate(…/question/{next})
-        Note over Step,SP: the component instance is reused —<br/>the questionId signal, not ngOnInit,<br/>triggers the reload in the child
-        Step->>SP: [questionId] changed → reload question
+        Note over Step,SP: the step instance is reused —<br/>the questionId signal, not ngOnInit,<br/>drives the next question
+        alt same question type
+            Step->>SP: [questionId] changed → reload question
+        else other question type
+            Step->>Step: @switch replaces the question component
+        end
     else no further question
         Step->>R: navigate(…/attempt/{attemptId})
         Note right of R: QuizAttemptStepFinalComponent
@@ -600,39 +647,31 @@ sequenceDiagram
 
 **Notes on the scenario**
 
-- The correct answer never reaches the client before submission: `GET /question/{id}`
-  returns a DTO without `correctOptionId`; it is only part of the answer response.
+- The solution never reaches the client before submission: `GET /question/{id}`
+  returns options with id and text only; the correct options
+  (`correctOptionIds`) are only part of the answer response.
+- Answers are type-specific value objects (`SinglePickAnswer`,
+  `MultiPickAnswer`, `DecisionAnswer`, `noAnswer`). They convert to option ids
+  for the submission (`toOptionIds()`) and decide correctness themselves
+  (`equals`), so the step and `QuestionComponentBase` stay type-agnostic.
 - Every failing service call is handled identically (`catchError` → log →
   navigate to `/error`), so there is no partial-failure UI in this iteration.
 - The question reload after *Next* is driven by
-  `toObservable(questionId) → switchMap(...)` in the child, not by component
-  re-creation — Angular reuses the routed component instance when only a route
-  parameter changes.
-- Because the child's form keeps its previous value across the step change, the
+  `toObservable(questionId) → switchMap(...)` in the question component, not
+  by component re-creation — Angular reuses the routed step instance when only
+  a route parameter changes.
+- If the next question has the same type, the question component is reused
+  and its form keeps its previous value across the step change, so the
   *Submit* button stays disabled until the participant makes a new selection
   (the form status only re-emits on change). This works, but it is an implicit
-  dependency between the parent's state reset and the child's form state.
+  dependency between the parent's state reset and the child's form state. If
+  the type changes, the `@switch` creates a new component with a fresh form.
 
 Deployment View 
 ===============
 
 Infrastructure Level 1 
 ----------------------
-
-Describe (usually in a combination of diagrams, tables, and text):
-
--   the distribution of your system to multiple locations, environments,
-    computers, processors, .. as well as the physical connections
-    between them
-
--   important justification or motivation for this deployment structure
-
--   Quality and/or performance features of the infrastructure
-
--   the mapping of software artifacts to elements of the infrastructure
-
-For multiple environments or alternative deployments please copy that
-section of arc42 for all relevant environments.
 
 **Environment: KIND (local single-node Kubernetes)**
 
