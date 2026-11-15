@@ -105,8 +105,8 @@ calls.
 Level 1 — Whitebox Overall System
 ---------------------------------
 
-Application building blocks only (infrastructure such as the database is
-intentionally omitted here — see the Deployment View for those).
+The application building blocks and the database they persist to. How the
+PostgreSQL instance is run is described in the Deployment View.
 
 ```mermaid
 flowchart TB
@@ -118,18 +118,26 @@ flowchart TB
     qapi["quizzler-api<br/>Spring Boot / Java"]
   end
 
+  subgraph pers["Persistence"]
+    qdb[("quizzler-db<br/>PostgreSQL")]
+  end
+
   qui -->|REST| qapi
+  qapi -->|"JDBC / JPA<br/>schema by Flyway"| qdb
 
   classDef ui fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
   classDef api fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
+  classDef db fill:#f1f5f9,stroke:#64748b,color:#334155;
   class qui ui;
   class qapi api;
+  class qdb db;
 ```
 
 | Building block | Responsibility |
 | -------------- | -------------- |
 | **quizzler-ui** | Angular SPA for participants/moderator: join a quiz, answer single-pick questions, see results. Talks to `quizzler-api` over REST. |
 | **quizzler-api** | Core domain backend: questions, quiz sessions, attempts and answers. |
+| **quizzler-db** | PostgreSQL database holding the questions, quiz sessions, attempts and answers. Accessed only by `quizzler-api`. Its schema is owned by the API's Flyway migrations. |
 
 Level 2 — Internal Structure of the Building Blocks
 ---------------------------------------------------
@@ -358,10 +366,9 @@ flowchart TB
 
 ### quizzler-db (PostgreSQL schema)
 
-The database is not an application building block of its own — it is the
-persistence structure *inside* `quizzler-api` and therefore documented here at
-level 2 (the deployment of the PostgreSQL instance is described in the
-Deployment View).
+Refines the level 1 building block *quizzler-db*. The schema belongs to
+`quizzler-api`: no other building block reads or writes it. The deployment of
+the PostgreSQL instance is described in the Deployment View.
 
 The schema is managed by Flyway: versioned SQL migrations in
 `api/quizzler/src/main/resources/db/migration` are applied on every start of the
