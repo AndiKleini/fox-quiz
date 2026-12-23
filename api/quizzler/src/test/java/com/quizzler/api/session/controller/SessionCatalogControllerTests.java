@@ -67,7 +67,7 @@ public class SessionCatalogControllerTests {
     }
 
     @Test
-    void getSessions_orders_by_label_irrespective_of_case() {
+    void getSessions_orders_by_name_irrespective_of_case() {
         session("s-1", "workshop teil 2", 1);
         session("s-2", "Architektur", 1);
         session("s-3", "iSAQB Pool", 1);
@@ -77,21 +77,10 @@ public class SessionCatalogControllerTests {
     }
 
     @Test
-    void getSessions_orders_a_session_without_a_name_by_its_public_id() {
-        session("s-1", "Zulu", 1);
-        session("beta-session", null, 1);
-        session("s-2", "Alpha", 1);
-
-        // the label of a nameless session is its public id, so it sorts between the two names
-        assertThat(labels(page(SESSIONS_URI)))
-                .containsExactly("Alpha", "beta-session", "Zulu");
-    }
-
-    @Test
-    void getSessions_orders_sessions_of_equal_label_by_their_public_id() {
-        session("s-2", "Doppelt", 1);
-        session("s-1", "Doppelt", 1);
-        session("s-3", "Doppelt", 1);
+    void getSessions_orders_names_differing_in_case_only_by_their_public_id() {
+        session("s-2", "Workshop", 1);
+        session("s-1", "WORKSHOP", 1);
+        session("s-3", "workshop", 1);
 
         // without the tie-break an incrementally loaded list could repeat one and skip another
         assertThat(publicIds(page(SESSIONS_URI))).containsExactly("s-1", "s-2", "s-3");
@@ -141,14 +130,6 @@ public class SessionCatalogControllerTests {
 
         // the middle of the name, in the wrong case
         assertThat(names(search("saqb"))).containsExactly("iSAQB Pool");
-    }
-
-    @Test
-    void search_matches_the_public_id_of_a_session_without_a_name() {
-        session("isaqb-pool", null, 1);
-        session("s-2", "Workshop", 1);
-
-        assertThat(publicIds(search("isaqb"))).containsExactly("isaqb-pool");
     }
 
     @Test
@@ -217,7 +198,7 @@ public class SessionCatalogControllerTests {
     }
 
     @Test
-    void getSession_returns_the_label_and_the_question_count_of_the_session() {
+    void getSession_returns_the_name_and_the_question_count_of_the_session() {
         session("isaqb-pool", "iSAQB Pool", 3);
 
         webTestClient.get().uri("/session/{publicId}", "isaqb-pool").exchange()
@@ -228,16 +209,6 @@ public class SessionCatalogControllerTests {
                     assertThat(session.getName()).isEqualTo("iSAQB Pool");
                     assertThat(session.getQuestionCount()).isEqualTo(3);
                 });
-    }
-
-    @Test
-    void getSession_of_a_session_without_a_name_carries_no_name() {
-        session("isaqb-pool", null, 1);
-
-        webTestClient.get().uri("/session/{publicId}", "isaqb-pool").exchange()
-                .expectStatus().isOk()
-                .expectBody(SessionListItemDto.class)
-                .value(session -> assertThat(session.getName()).isNull());
     }
 
     @Test
@@ -317,13 +288,6 @@ public class SessionCatalogControllerTests {
 
     private static List<String> publicIds(SessionPageDto page) {
         return page.getContent().stream().map(SessionListItemDto::getPublicId).collect(java.util.stream.Collectors.toList());
-    }
-
-    /** What the page displays for a session: its name, or its public id when it has none. */
-    private static List<String> labels(SessionPageDto page) {
-        return page.getContent().stream()
-                .map(session -> session.getName() == null ? session.getPublicId() : session.getName())
-                .collect(java.util.stream.Collectors.toList());
     }
 
     private void session(String publicId, String name, int questionCount) {

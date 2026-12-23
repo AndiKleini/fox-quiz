@@ -83,7 +83,7 @@ public class SessionDashboardControllerTests {
         decisionQuestionId = questionRepository.save(decision).getId();
 
         List<Long> questionIds = List.of(singlePickQuestionId, decisionQuestionId);
-        session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, questionIds));
+        session = quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds));
     }
 
     @Test

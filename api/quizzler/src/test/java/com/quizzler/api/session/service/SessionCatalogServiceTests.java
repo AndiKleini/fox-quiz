@@ -61,18 +61,6 @@ class SessionCatalogServiceTests {
     }
 
     @Test
-    void getSessions_keeps_the_name_of_a_nameless_session_absent() {
-        expectSlice(List.of(session(1L, "isaqb-pool", null)), 1);
-        expectQuestionCounts(questionCount(1L, 45));
-
-        SessionPageDto page = executeGetSessions(null, 0, 20);
-
-        // the label is derived by the client - the api transports what it is made of
-        assertThat(page.getContent().get(0).getName()).isNull();
-        assertThat(page.getContent().get(0).getPublicId()).isEqualTo("isaqb-pool");
-    }
-
-    @Test
     void getSessions_reports_the_figures_of_the_slice() {
         expectSlice(List.of(session(1L, "s-1", "Alpha"), session(2L, "s-2", "Beta")), 5);
         expectQuestionCounts(questionCount(1L, 3), questionCount(2L, 4));

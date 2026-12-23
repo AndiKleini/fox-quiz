@@ -48,13 +48,6 @@ describe('SessionStartInviteComponent', () => {
     expect(text()).toContain('iSAQB Pool');
   });
 
-  it('a_session_without_a_name_is_named_by_its_public_id', () => {
-    setupWith(catalogueReturning(new SessionListItem(SESSION_ID, undefined, 45)));
-
-    expect(component.label()).toBe(SESSION_ID);
-    expect(text()).toContain(SESSION_ID);
-  });
-
   it('a_session_without_questions_is_published_with_a_warning', () => {
     setupWith(catalogueReturning(new SessionListItem(SESSION_ID, 'Leere Session', 0)));
 

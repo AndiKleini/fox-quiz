@@ -23,6 +23,9 @@ public interface QuizSessionRepository extends JpaRepository<QuizSession, Long>,
 
     Optional<QuizSession> findByPublicId(String publicId);
 
+    /** Whether the name belongs to a session other than the given one (REQ_10). */
+    boolean existsByNameAndPublicIdNot(String name, String publicId);
+
     /**
      * Number of questions of each given session (REQ_7).
      *

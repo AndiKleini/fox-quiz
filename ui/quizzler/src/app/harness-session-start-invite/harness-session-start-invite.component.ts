@@ -5,17 +5,15 @@ import { SessionCatalogueService } from '../services/session-catalogueservice';
 import { SessionListItem } from '../entities/sessionlistitem';
 
 /** Scenarios the harness can put the invitation into. */
-type Scenario = 'named' | 'unnamed' | 'without-questions';
+type Scenario = 'with-questions' | 'without-questions';
 
 /** Serves one generated session instead of the API, so the page works without a backend. */
 class StubSessionCatalogueService {
 
-  public scenario: Scenario = 'named';
+  public scenario: Scenario = 'with-questions';
 
   getSession(publicId: string): Observable<SessionListItem> {
     switch (this.scenario) {
-      case 'unnamed':
-        return of(new SessionListItem(publicId, undefined, 45));
       case 'without-questions':
         return of(new SessionListItem(publicId, 'Noch leere Session', 0));
       default:
@@ -37,7 +35,7 @@ export class HarnessSessionStartInviteComponent {
   /** The stub the invitation below is talking to - the harness owns its scenario. */
   private stub = inject(SessionCatalogueService) as unknown as StubSessionCatalogueService;
 
-  public scenario = signal<Scenario>('named');
+  public scenario = signal<Scenario>('with-questions');
 
   /**
    * Switching the scenario re-mounts the invitation, because it loads its session once on

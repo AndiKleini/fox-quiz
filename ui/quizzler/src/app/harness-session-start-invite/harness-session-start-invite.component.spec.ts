@@ -32,13 +32,6 @@ describe('HarnessSessionStartInviteComponent', () => {
     expect(fixture.nativeElement.querySelector('.qr svg')).toBeTruthy();
   });
 
-  it('switching_to_the_unnamed_scenario_names_the_session_by_its_public_id', () => {
-    component.showScenario('unnamed');
-    fixture.detectChanges();
-
-    expect(text()).toContain('harness-session');
-  });
-
   it('switching_to_the_scenario_without_questions_shows_the_warning', () => {
     component.showScenario('without-questions');
     fixture.detectChanges();

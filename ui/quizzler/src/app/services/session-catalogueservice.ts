@@ -1,6 +1,8 @@
 import { Injectable, inject } from "@angular/core";
-import { HttpClient, HttpParams } from "@angular/common/http";
-import { map, Observable } from "rxjs";
+import { HttpClient, HttpErrorResponse, HttpParams } from "@angular/common/http";
+import { catchError, concatMap, from, map, Observable, throwError } from "rxjs";
+import { SessionFile } from "../entities/sessionfile";
+import { SessionImportError } from "../entities/sessionimporterror";
 import { SessionListItem } from "../entities/sessionlistitem";
 import { SessionPage } from "../entities/sessionpage";
 import { environment } from "../../environments/environment";
@@ -8,7 +10,7 @@ import { environment } from "../../environments/environment";
 const apiBaseUrl = environment.apiBaseUrl;
 
 /**
- * Reads the list of all sessions (REQ_7). Trainer facing: a list of all sessions is a list
+ * Reads the list of all sessions (REQ_7) and imports session files (REQ_11). Trainer facing: a list of all sessions is a list
  * of all quiz links and must not be reachable by a quizzer (REQ_8).
  */
 @Injectable({ providedIn: 'root' })
@@ -41,8 +43,23 @@ export class SessionCatalogueService {
     getSession(publicId: string): Observable<SessionListItem> {
         return this.http
             .get<SessionListItemResponse>(`${apiBaseUrl}/session/${publicId}`)
-            .pipe(map(session => new SessionListItem(
-                session.publicId, session.name ?? undefined, session.questionCount)));
+            .pipe(map(toSessionListItem));
+    }
+
+    /**
+     * Imports the sessions of a file (REQ_11) and returns them. Only whether the file is JSON is
+     * checked here, all other rules are up to the API. Fails with a {@link SessionImportError}.
+     */
+    importSessions(file: Blob): Observable<SessionListItem[]> {
+        return from(file.text()).pipe(
+            catchError(() => throwError(() => new SessionImportError('invalid', []))),
+            map(text => SessionFile.parse(text)),
+            concatMap(sessionFile => this.http
+                .post<SessionListItemResponse[]>(`${apiBaseUrl}/session`, sessionFile.content)
+                .pipe(
+                    map(toSessionListItems),
+                    catchError((error: HttpErrorResponse) =>
+                        throwError(() => toImportError(error, sessionFile))))));
     }
 }
 
@@ -54,13 +71,31 @@ interface SessionPageResponse {
     content?: SessionListItemResponse[];
 }
 
+interface SessionImportErrorResponse {
+    violations?: { location: string; rule: string }[];
+}
+
 interface SessionListItemResponse {
     publicId: string;
-    name?: string;
+    name: string;
     questionCount: number;
 }
 
 function toSessionListItems(sessions: SessionListItemResponse[] | undefined): SessionListItem[] {
-    return (sessions ?? []).map(session => new SessionListItem(
-        session.publicId, session.name ?? undefined, session.questionCount));
+    return (sessions ?? []).map(toSessionListItem);
+}
+
+function toSessionListItem(session: SessionListItemResponse): SessionListItem {
+    return new SessionListItem(session.publicId, session.name, session.questionCount);
+}
+
+function toImportError(error: HttpErrorResponse, sessionFile: SessionFile): SessionImportError {
+    const violations = ((error.error as SessionImportErrorResponse | null)?.violations ?? [])
+        .map(violation => ({ line: sessionFile.lineOf(violation.location), ...violation }))
+        .sort((first, second) => first.line - second.line);
+    switch (error.status) {
+        case 400: return new SessionImportError('invalid', violations);
+        case 409: return new SessionImportError('name-conflict', violations);
+        default: return new SessionImportError('incomplete', []);
+    }
 }

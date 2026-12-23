@@ -26,7 +26,7 @@ public class QuizSession {
     @Column(name = "public_id", nullable = false, unique = true)
     private String publicId;
 
-    @Column(name = "name")
+    @Column(name = "name", nullable = false, unique = true)
     private String name;
 
     @ElementCollection
@@ -38,10 +38,6 @@ public class QuizSession {
     private List<Long> questionIds = new ArrayList<>();
 
     protected QuizSession() {
-    }
-
-    public QuizSession(String publicId, List<Long> questionIds) {
-        this(publicId, null, questionIds);
     }
 
     public QuizSession(String publicId, String name, List<Long> questionIds) {
@@ -62,8 +58,13 @@ public class QuizSession {
         return name;
     }
 
-    public void setName(String name) {
+    /** Takes over name and questions of an imported session (REQ_11). */
+    public void replaceWith(String name, List<Long> questionIds) {
         this.name = name;
+        if (!this.questionIds.equals(questionIds)) {
+            this.questionIds.clear();
+            this.questionIds.addAll(questionIds);
+        }
     }
 
     public List<Long> getQuestionIds() {

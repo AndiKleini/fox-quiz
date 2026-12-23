@@ -1,6 +1,7 @@
 import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, debounceTime, filter, Observable, of } from 'rxjs';
+import { SessionImportError } from '../entities/sessionimporterror';
 import { SessionListItem } from '../entities/sessionlistitem';
 import { SessionCatalogueService } from '../services/session-catalogueservice';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -17,7 +18,9 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
  * - a slice that arrives for a term the trainer has meanwhile changed is discarded, so a
  *   slow answer for an earlier term can never appear under a later one.
  *
- * The page is read-only and discloses every quiz link; it must not be reachable by a
+ * The trainer can also import a session file here (REQ_11). The list is restarted afterwards.
+ *
+ * The page discloses every quiz link; it must not be reachable by a
  * quizzer (REQ_8).
  */
 @Component({
@@ -35,8 +38,10 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
   private sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
   private observer?: IntersectionObserver;
   private nextPage = 0;
-  /** The term the outstanding request was issued for - a slice for any other one is stale. */
+  /** The term of the most recent request. */
   private requestedTerm = '';
+  /** Counts the requests - a slice answering any but the most recent one is stale. */
+  private requestCount = 0;
   private destroyRef = inject(DestroyRef);
   private searchTerm$: Observable<string>;
 
@@ -57,6 +62,11 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
   public isLoadingMore = signal(false);
   /** Whether the last slice of the list has been loaded. */
   public isListComplete = signal(false);
+
+  public isImporting = signal(false);
+  /** The names of the sessions imported last, until the next import is started. */
+  public importedNames = signal<string[]>([]);
+  public importError = signal<SessionImportError | undefined>(undefined);
 
   /** Nothing matches the term the trainer entered - distinct from a database without sessions. */
   public isWithoutMatch = computed(() =>
@@ -111,6 +121,7 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
 
   private request(term: string, page: number): void {
     this.requestedTerm = term;
+    const requestNumber = ++this.requestCount;
     this.isLoadingMore.set(true);
 
     this.catalogueService.getSessions(term, page)
@@ -118,9 +129,9 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
         catchError(error => this.toErrorPage(error)),
         takeUntilDestroyed(this.destroyRef))
       .subscribe(loaded => {
-        if (!loaded || term !== this.requestedTerm) {
-          // the trainer has typed on - this slice belongs to a term nobody is looking at.
-          // The loading guard stays set: the request for the current term is still running.
+        if (!loaded || requestNumber !== this.requestCount) {
+          // the list has been restarted, by typing on or by an import - this slice is outdated.
+          // The loading guard stays set: the most recent request is still running.
           return;
         }
         this.isLoadingMore.set(false);
@@ -130,6 +141,39 @@ export class SessionCatalogueComponent implements OnInit, OnDestroy {
         this.isListComplete.set(loaded.last);
         this.nextPage++;
         this.rearmSentinel(loaded.content.length);
+      });
+  }
+
+  /** Imports the file the trainer has chosen. The input is reset, so that the same file can be chosen again. */
+  public onFileChosen(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      this.importFile(file);
+    }
+  }
+
+  private importFile(file: File): void {
+    this.isImporting.set(true);
+    this.importedNames.set([]);
+    this.importError.set(undefined);
+
+    this.catalogueService.importSessions(file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: imported => {
+          this.isImporting.set(false);
+          this.importedNames.set(imported.map(session => session.name));
+          this.search(this.searchTerm());
+        },
+        error: (error: SessionImportError) => {
+          this.isImporting.set(false);
+          this.importError.set(error);
+          if (error.reason === 'incomplete') {
+            // some of the sessions may have been stored before the import failed
+            this.search(this.searchTerm());
+          }
+        }
       });
   }
 

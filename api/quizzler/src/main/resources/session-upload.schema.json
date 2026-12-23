@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quiz session upload",
+  "type": "array",
+  "minItems": 1,
+  "items": { "$ref": "#/$defs/session" },
+  "$defs": {
+    "session": {
+      "type": "object",
+      "required": ["sessionId", "name", "questions"],
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": {
+          "description": "Public id of the session, used in the quiz link.",
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "name": { "$ref": "#/$defs/label" },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/question" }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["title", "text", "type", "options", "correctOptions"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/label" },
+        "text": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
+        "type": { "enum": ["SINGLE_PICK", "MULTI_PICK", "DECISION"] },
+        "positiveCategory": { "$ref": "#/$defs/label" },
+        "negativeCategory": { "$ref": "#/$defs/label" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/optionText" }
+        },
+        "correctOptions": {
+          "description": "Each entry must equal an entry of options. For DECISION: the options belonging to positiveCategory.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/optionText" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "SINGLE_PICK" } } },
+          "then": { "properties": { "correctOptions": { "minItems": 1, "maxItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "MULTI_PICK" } } },
+          "then": { "properties": { "correctOptions": { "minItems": 2 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "DECISION" } } },
+          "then": { "required": ["positiveCategory", "negativeCategory"] },
+          "else": { "properties": { "positiveCategory": false, "negativeCategory": false } }
+        }
+      ]
+    },
+    "label": { "type": "string", "maxLength": 255, "pattern": "\\S" },
+    "optionText": { "type": "string", "maxLength": 1000, "pattern": "\\S" }
+  }
+}

@@ -47,7 +47,7 @@ export class SessionStartInviteComponent implements OnInit {
   public startUrl = computed(() => `${window.location.origin}/quiz-session/${this.sessionId}`);
 
   /** What the trainer sees on the projector: the name, or the public id when there is none. */
-  public label = computed(() => this.session()?.label ?? this.sessionId);
+  public label = computed(() => this.session()?.name ?? this.sessionId);
 
   /** An attempt for a session without questions is refused - the link would fail on scan. */
   public isWithoutQuestions = computed(() => this.session()?.questionCount === 0);

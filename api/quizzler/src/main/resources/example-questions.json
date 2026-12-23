@@ -1,0 +1,65 @@
+[
+  {
+    "sessionId": "11111111-2222-3333-4444-555555555555",
+    "name": "Beispiel-Session",
+    "questions": [
+      {
+        "title": "Question ES 1",
+        "text": "Which of the following qualities can most likely be improved by using a layered architecture?",
+        "type": "SINGLE_PICK",
+        "options": [
+          "Runtime efficiency (performance).",
+          "Flexibility in modifying or changing the system.",
+          "Flexibility at runtime (configurability).",
+          "Non-repudiability."
+        ],
+        "correctOptions": [
+          "Flexibility in modifying or changing the system."
+        ]
+      },
+      {
+        "title": "Question ES 1",
+        "text": "Which of the following qualities can most likely be improved by using a layered architecture?",
+        "type": "SINGLE_PICK",
+        "options": [
+          "Non-repudiability.",
+          "Runtime efficiency (performance).",
+          "Flexibility in modifying or changing the system.",
+          "Flexibility at runtime (configurability)."
+        ],
+        "correctOptions": [
+          "Flexibility in modifying or changing the system."
+        ]
+      },
+      {
+        "title": "Question ES 1",
+        "text": "Which of the following qualities can most likely be improved by using a layered architecture?",
+        "type": "SINGLE_PICK",
+        "options": [
+          "Flexibility at runtime (configurability).",
+          "Non-repudiability.",
+          "Runtime efficiency (performance).",
+          "Flexibility in modifying or changing the system."
+        ],
+        "correctOptions": [
+          "Flexibility in modifying or changing the system."
+        ]
+      },
+      {
+        "title": "Question ES 2",
+        "text": "Which of the following statements about layered architectures are correct?",
+        "type": "MULTI_PICK",
+        "options": [
+          "A layer may only use the layer directly below it, unless the architecture allows layer bridging.",
+          "Every layer has to be deployed as a separate process.",
+          "Layers can be exchanged as long as their interface stays stable.",
+          "Layering reduces the number of calls needed to serve a request."
+        ],
+        "correctOptions": [
+          "A layer may only use the layer directly below it, unless the architecture allows layer bridging.",
+          "Layers can be exchanged as long as their interface stays stable."
+        ]
+      }
+    ]
+  }
+]

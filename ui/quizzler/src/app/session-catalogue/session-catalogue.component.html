@@ -1,5 +1,44 @@
 <div class="card">
-  <h2 class="title">Sessions</h2>
+  <div class="header">
+    <h2 class="title">Sessions</h2>
+    <button type="button" class="btn btn-primary import-button"
+            aria-label="Sessions aus Datei importieren" title="Sessions aus Datei importieren"
+            [disabled]="isImporting()" (click)="fileInput.click()">+</button>
+    <input #fileInput type="file" class="import-input" accept=".json,application/json" hidden
+           (change)="onFileChosen(fileInput)" />
+  </div>
+
+  <div aria-live="polite">
+    @if (isImporting()) {
+      <p class="message">Datei wird importiert...</p>
+    }
+    @if (importedNames().length > 0) {
+      <p class="message message-correct">Importiert: {{ importedNames().join(', ') }}</p>
+    }
+    @if (importError(); as error) {
+      <div class="message message-error">
+        @switch (error.reason) {
+          @case ('invalid') {
+            Die Datei ist ungültig. Es wurde nichts importiert.
+          }
+          @case ('name-conflict') {
+            Der Name einer Session ist bereits vergeben. Es wurde nichts importiert.
+          }
+          @case ('incomplete') {
+            Der Import ist fehlgeschlagen und möglicherweise unvollständig. Die gleiche Datei kann
+            erneut hochgeladen werden, um ihn abzuschließen.
+          }
+        }
+        @if (error.violations.length > 0) {
+          <ul class="violations">
+            @for (violation of error.violations; track $index) {
+              <li>Zeile {{ violation.line }}: {{ violation.location }} {{ violation.rule }}</li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </div>
 
   <label class="search">
     <span class="search-label">Session suchen</span>
@@ -19,9 +58,7 @@
       @for (session of sessions(); track session.publicId) {
         <li class="session-item">
           <button type="button" class="session-headline" (click)="openStatistics(session)">
-            <span class="session-label" [class.session-label-unnamed]="session.isUnnamed">
-              {{ session.label }}
-            </span>
+            <span class="session-label">{{ session.name }}</span>
             <span class="session-meta">
               <span class="session-id">{{ session.publicId }}</span>
               <span class="session-separator">·</span>

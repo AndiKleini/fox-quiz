@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { SessionCatalogueComponent } from './session-catalogue.component';
 import { SessionCatalogueService } from '../services/session-catalogueservice';
+import { SessionImportError } from '../entities/sessionimporterror';
 import { SessionListItem } from '../entities/sessionlistitem';
 import { SessionPage } from '../entities/sessionpage';
 
@@ -21,15 +22,6 @@ describe('SessionCatalogueComponent', () => {
     expect(text()).toContain('iSAQB Alle Fragen');
     expect(text()).toContain('isaqb-all');
     expect(text()).toContain('38 Fragen');
-  });
-
-  it('load_when_a_session_has_no_name_then_it_is_listed_under_its_public_id', () => {
-    setupWith(catalogueReturning(new SessionPage(0, 20, 1, true, [
-      new SessionListItem('11111111-2222', undefined, 4)
-    ])));
-
-    expect(text()).toContain('11111111-2222');
-    expect(element('.session-label-unnamed')).toBeTruthy();
   });
 
   it('scroll_appends_the_next_slice_and_stops_at_the_last_one', () => {
@@ -242,6 +234,104 @@ describe('SessionCatalogueComponent', () => {
     expect(component.isLoadingMore()).toBe(false);
   });
 
+  it('import_button_opens_the_file_dialogue', () => {
+    setupWith(catalogueReturning(firstPage()));
+    const fileDialogue = jest.spyOn(element<HTMLInputElement>('.import-input')!, 'click').mockImplementation();
+
+    element<HTMLButtonElement>('.import-button')!.click();
+
+    expect(fileDialogue).toHaveBeenCalled();
+  });
+
+  it('import_sends_the_chosen_file_and_restarts_the_list_with_the_current_term', fakeAsync(() => {
+    const service = catalogueReturning(firstPage(), matchPage(), matchPage());
+    service.importSessions.mockReturnValue(of([new SessionListItem('workshop', 'Workshop', 5)]));
+    setupWith(service);
+    type('workshop');
+    tick(DEBOUNCE_MS);
+
+    const file = chooseFile();
+
+    expect(service.importSessions).toHaveBeenCalledWith(file);
+    expect(service.getSessions).toHaveBeenCalledTimes(3);
+    expect(service.getSessions).toHaveBeenLastCalledWith('workshop', 0);
+    expect(component.sessions()).toHaveLength(1);
+    expect(text()).toContain('Importiert: Workshop');
+  }));
+
+  it('import_while_it_is_running_then_no_second_one_can_be_started', () => {
+    const service = catalogueReturning(firstPage());
+    service.importSessions.mockReturnValue(new Subject());
+    setupWith(service);
+
+    chooseFile();
+
+    expect(element<HTMLButtonElement>('.import-button')!.disabled).toBe(true);
+    expect(text()).toContain('Datei wird importiert');
+  });
+
+  it('import_when_the_file_is_invalid_then_every_violation_is_shown_and_the_list_stays', () => {
+    const service = catalogueReturning(firstPage());
+    service.importSessions.mockReturnValue(throwError(() =>
+      new SessionImportError('invalid', [
+        { line: 3, location: '$[0].name', rule: 'rule one' },
+        { line: 12, location: '$[1]', rule: 'rule two' }
+      ])));
+    setupWith(service);
+
+    chooseFile();
+
+    expect(text()).toContain('Die Datei ist ungültig');
+    expect(text()).toContain('Zeile 3: $[0].name rule one');
+    expect(text()).toContain('Zeile 12: $[1] rule two');
+    expect(service.getSessions).toHaveBeenCalledTimes(1);
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(element<HTMLButtonElement>('.import-button')!.disabled).toBe(false);
+  });
+
+  it('import_when_a_name_is_taken_then_that_is_said', () => {
+    const service = catalogueReturning(firstPage());
+    service.importSessions.mockReturnValue(throwError(() => new SessionImportError('name-conflict', [])));
+    setupWith(service);
+
+    chooseFile();
+
+    expect(text()).toContain('bereits vergeben');
+  });
+
+  it('import_when_it_is_incomplete_then_repeating_it_is_suggested_and_the_list_is_restarted', () => {
+    const service = catalogueReturning(firstPage(), firstPage());
+    service.importSessions.mockReturnValue(throwError(() => new SessionImportError('incomplete', [])));
+    setupWith(service);
+
+    chooseFile();
+
+    expect(text()).toContain('erneut hochgeladen');
+    expect(service.getSessions).toHaveBeenCalledTimes(2);
+  });
+
+  it('import_discards_a_slice_requested_before_the_list_was_restarted', () => {
+    const slow = new Subject<SessionPage>();
+    const service = catalogueReturning(firstPage());
+    service.getSessions.mockReturnValueOnce(slow).mockReturnValueOnce(of(firstPage()));
+    service.importSessions.mockReturnValue(of([]));
+    setupWith(service);
+    component.loadNextSessions();
+
+    chooseFile();
+    // same term as the current list, so the term alone does not reveal that it is outdated
+    slow.next(lastPage());
+
+    expect(component.sessions().map(session => session.publicId)).toEqual(['isaqb-all', 'isaqb-pool']);
+  });
+
+  function chooseFile(): File {
+    const file = new File(['[]'], 'sessions.json', { type: 'application/json' });
+    component.onFileChosen({ files: [file], value: 'sessions.json' } as unknown as HTMLInputElement);
+    fixture.detectChanges();
+    return file;
+  }
+
   function setupWith(service: SessionCatalogueService): void {
     mockRouter = { navigate: jest.fn(), navigateByUrl: jest.fn() };
     TestBed.configureTestingModule({
@@ -327,7 +417,8 @@ function middlePage(): SessionPage {
 function catalogueReturning(...pages: SessionPage[]) {
   const getSessions = jest.fn();
   pages.forEach(page => getSessions.mockReturnValueOnce(of(page)));
-  return { getSessions } as unknown as SessionCatalogueService & { getSessions: jest.Mock };
+  return { getSessions, importSessions: jest.fn() } as unknown as
+    SessionCatalogueService & { getSessions: jest.Mock; importSessions: jest.Mock };
 }
 
 function firstPage(): SessionPage {

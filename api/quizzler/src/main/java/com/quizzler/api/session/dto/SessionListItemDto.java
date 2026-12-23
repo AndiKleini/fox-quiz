@@ -3,9 +3,7 @@ package com.quizzler.api.session.dto;
 /**
  * One entry of the trainer's session list (REQ_7).
  *
- * The <i>label</i> the page displays — the name, or the public id when the session has none —
- * is derived by the client rather than transported, the same way the dashboard derives the
- * state of a question from its figures. What is transported is what the label is made of.
+ * Also represents a single session, and every session of an import (REQ_11).
  */
 public class SessionListItemDto {
 
@@ -26,7 +24,7 @@ public class SessionListItemDto {
         return publicId;
     }
 
-    /** The human readable label, {@code null} for a session that has none. */
+    /** The human readable label, unique among all sessions (REQ_10). */
     public String getName() {
         return name;
     }

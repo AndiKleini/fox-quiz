@@ -1,11 +1,7 @@
 <div class="harness-controls">
   <button type="button" class="btn btn-secondary"
-          [disabled]="scenario() === 'named'" (click)="showScenario('named')">
-    Session mit Namen
-  </button>
-  <button type="button" class="btn btn-secondary"
-          [disabled]="scenario() === 'unnamed'" (click)="showScenario('unnamed')">
-    Session ohne Namen
+          [disabled]="scenario() === 'with-questions'" (click)="showScenario('with-questions')">
+    Session mit Fragen
   </button>
   <button type="button" class="btn btn-secondary"
           [disabled]="scenario() === 'without-questions'" (click)="showScenario('without-questions')">
@@ -20,7 +16,7 @@
      creates the other, which re-mounts the invitation so that it loads the scenario's
      session the way it does when the trainer opens the page. Keying a single instance via
      @for would do the same, but Angular reports that as NG0956. -->
-@if (scenario() === 'named') {
+@if (scenario() === 'with-questions') {
   <quizzler-session-start-invite />
 } @else {
   <quizzler-session-start-invite />

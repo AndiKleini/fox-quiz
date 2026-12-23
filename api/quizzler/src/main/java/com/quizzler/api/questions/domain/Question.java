@@ -37,6 +37,10 @@ public abstract class Question {
     @Column(nullable = false, length = 2000)
     private String text;
 
+    /** Identifies the question by its content, {@code null} if it was not created by the factory. */
+    @Column(name = "content_key", unique = true, length = 64)
+    private String contentKey;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "question_id", nullable = false)
     @OrderBy("id ASC")
@@ -75,15 +79,15 @@ public abstract class Question {
         return title;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
     public String getText() {
         return text;
     }
 
-    public void setText(String text) {
-        this.text = text;
+    public String getContentKey() {
+        return contentKey;
+    }
+
+    void setContentKey(String contentKey) {
+        this.contentKey = contentKey;
     }
 }

@@ -1,16 +1,25 @@
 package com.quizzler.api.session.acl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
+import com.quizzler.api.questions.api.InvalidQuestionException;
+import com.quizzler.api.questions.api.NewQuestion;
 import com.quizzler.api.questions.api.OptionView;
+import com.quizzler.api.questions.api.QuestionCommands;
 import com.quizzler.api.questions.api.QuestionQueries;
 import com.quizzler.api.questions.api.QuestionType;
 import com.quizzler.api.questions.api.QuestionView;
+import com.quizzler.api.session.domain.question.InvalidQuestionDefinitionException;
+import com.quizzler.api.session.domain.question.QuestionDefinition;
 import com.quizzler.api.session.domain.question.QuestionKind;
 import com.quizzler.api.session.domain.question.SessionOption;
 import com.quizzler.api.session.domain.question.SessionQuestion;
@@ -31,6 +40,9 @@ class QuestionsTranslatorTests {
 
     @Mock
     private QuestionQueries questionQueries;
+
+    @Mock
+    private QuestionCommands questionCommands;
 
     @InjectMocks
     private QuestionsTranslator questionsTranslator;
@@ -82,6 +94,30 @@ class QuestionsTranslatorTests {
                 List.of(new SessionOption(1L, "Option 1", true), new SessionOption(2L, "Option 2", false)));
         assertThat(questions).isEqualTo(Map.of(FIRST_QUESTION_ID, expected));
         assertThat(expected.solution()).isEqualTo(new Solution(List.of(1L)));
+    }
+
+    @Test
+    void register_translates_the_definitions_and_returns_the_ids_in_their_order() {
+        when(questionCommands.createIfAbsent(List.of(
+                new NewQuestion(QuestionType.DECISION, "First", "Text", "yes", "no", List.of("a", "b"), Set.of("b")),
+                new NewQuestion(QuestionType.SINGLE_PICK, "Second", "Text", null, null, List.of("a", "b"), Set.of("a")))))
+                .thenReturn(List.of(SECOND_QUESTION_ID, FIRST_QUESTION_ID));
+
+        List<Long> questionIds = questionsTranslator.register(List.of(
+                new QuestionDefinition(QuestionKind.DECISION, "First", "Text", "yes", "no", List.of("a", "b"), Set.of("b")),
+                new QuestionDefinition(QuestionKind.SINGLE_PICK, "Second", "Text", null, null, List.of("a", "b"), Set.of("a"))));
+
+        assertThat(questionIds).containsExactly(SECOND_QUESTION_ID, FIRST_QUESTION_ID);
+    }
+
+    @Test
+    void validate_reports_a_violated_rule_in_terms_of_the_session_context() {
+        doThrow(new InvalidQuestionException("the rule")).when(questionCommands).validate(any());
+
+        assertThatThrownBy(() -> questionsTranslator.validate(new QuestionDefinition(
+                QuestionKind.SINGLE_PICK, "Title", "Text", null, null, List.of("a", "b"), Set.of())))
+                .isInstanceOf(InvalidQuestionDefinitionException.class)
+                .hasMessage("the rule");
     }
 
     private static QuestionView question(long id, QuestionType type, OptionView... options) {

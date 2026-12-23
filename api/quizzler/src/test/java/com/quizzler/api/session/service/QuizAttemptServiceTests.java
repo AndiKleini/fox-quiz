@@ -59,7 +59,7 @@ class QuizAttemptServiceTests {
     @Test
     void createAttempt_persists_new_attempt_with_first_question_of_session() {
         List<Long> questionIds = List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.of(session));
         when(quizAttemptRepository.save(any(QuizAttempt.class))).thenAnswer(call -> call.getArgument(0));
         when(questionLookup.findKinds(List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID)))
@@ -91,7 +91,7 @@ class QuizAttemptServiceTests {
     @Test
     void createAttempt_when_session_has_no_questions_throws() {
         List<Long> empty = List.of();
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, empty);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", empty);
         when(quizSessionRepository.findByPublicId(SESSION_PUBLIC_ID)).thenReturn(Optional.of(session));
 
         assertThatThrownBy(() -> quizAttemptService.createAttempt(SESSION_PUBLIC_ID))
@@ -102,7 +102,7 @@ class QuizAttemptServiceTests {
     void getAttempt_when_questions_are_open_returns_the_sequence_in_session_order() {
         List<Long> unorderedQuestionList = List.of(FIRST_QUESTION_ID, THIRD_QUESTION_ID, SECOND_QUESTION_ID);
         List<Long> questionIds = unorderedQuestionList;
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt))
@@ -125,7 +125,7 @@ class QuizAttemptServiceTests {
     void getAttempt_session_contains_questions_without_a_question_throws() {
         long nonExistingQuestionId = FIRST_QUESTION_ID;
         List<Long> questionIds = List.of(nonExistingQuestionId, SECOND_QUESTION_ID);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(answerRepository.findByAttempt(attempt)).thenReturn(List.of());
@@ -148,7 +148,7 @@ class QuizAttemptServiceTests {
     @Test
     void getAttempt_when_attempt_does_not_belong_to_session_throws() {
         List<Long> questionIds = List.of(FIRST_QUESTION_ID);
-        QuizSession otherSession = new QuizSession("other-session-id", questionIds);
+        QuizSession otherSession = new QuizSession("other-session-id", "Other session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, otherSession);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
 
@@ -159,7 +159,7 @@ class QuizAttemptServiceTests {
     @Test
     void getAttempt_when_all_questions_answered_returns_completed() {
         List<Long> questionIds = List.of(FIRST_QUESTION_ID, SECOND_QUESTION_ID);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         QuizAttemptDto expected = new QuizAttemptDto(ATTEMPT_PUBLIC_ID, SESSION_PUBLIC_ID, true,
                 List.of(descriptor(FIRST_QUESTION_ID), descriptor(SECOND_QUESTION_ID)));

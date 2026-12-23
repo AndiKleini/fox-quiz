@@ -3,6 +3,8 @@ package com.quizzler.api.bootstrap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import java.util.List;
+
 import com.quizzler.api.questions.repository.QuestionRepository;
 import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.repository.AnswerRepository;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The names the seed data gives its sessions (REQ_7). Without them every seeded session would
@@ -36,6 +39,9 @@ public class SeedDataInitializerTests {
     @Autowired
     private AnswerRepository answerRepository;
 
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
     @BeforeEach
     void clearDatabase() {
         answerRepository.deleteAll();
@@ -51,31 +57,31 @@ public class SeedDataInitializerTests {
         assertThat(quizSessionRepository.findAll())
                 .extracting(QuizSession::getPublicId, QuizSession::getName)
                 .containsExactlyInAnyOrder(
-                        tuple(SeedDataInitializer.SEED_SESSION_PUBLIC_ID, SeedDataInitializer.SEED_SESSION_NAME),
+                        tuple("11111111-2222-3333-4444-555555555555", "Beispiel-Session"),
                         tuple("session-part-1-2", "Workshop Teil 1 und 2"),
                         tuple("isaqb-all", "iSAQB Alle Fragen"),
                         tuple("isaqb-pool", "iSAQB Pool"));
     }
 
     @Test
-    void run_names_a_session_that_was_seeded_before_the_names_existed() {
+    void run_never_overwrites_a_session_that_was_changed() {
         seedDataInitializer.run();
-        unname("isaqb-pool");
-
-        // the seeder skips a session it already finds - the name has to be filled in anyway
-        seedDataInitializer.run();
-
-        assertThat(nameOf("isaqb-pool")).isEqualTo("iSAQB Pool");
-    }
-
-    @Test
-    void run_never_overwrites_a_name_that_was_changed() {
-        seedDataInitializer.run();
-        rename("isaqb-pool", "Fragensammlung für Freitag");
+        transactionTemplate.executeWithoutResult(status ->
+                quizSessionRepository.findByPublicId("isaqb-pool").orElseThrow()
+                        .replaceWith("Fragensammlung für Freitag", List.of()));
 
         seedDataInitializer.run();
 
         assertThat(nameOf("isaqb-pool")).isEqualTo("Fragensammlung für Freitag");
+    }
+
+    @Test
+    void run_seeds_every_question_with_a_key_so_that_an_import_recognises_it() {
+        seedDataInitializer.run();
+
+        assertThat(questionRepository.findAll())
+                .hasSize(4 + 5 + 38 + 45)
+                .allSatisfy(question -> assertThat(question.getContentKey()).isNotNull());
     }
 
     @Test
@@ -84,16 +90,6 @@ public class SeedDataInitializerTests {
         seedDataInitializer.run();
 
         assertThat(quizSessionRepository.findAll()).hasSize(4);
-    }
-
-    private void unname(String publicId) {
-        rename(publicId, null);
-    }
-
-    private void rename(String publicId, String name) {
-        QuizSession session = quizSessionRepository.findByPublicId(publicId).orElseThrow();
-        session.setName(name);
-        quizSessionRepository.save(session);
     }
 
     private String nameOf(String publicId) {

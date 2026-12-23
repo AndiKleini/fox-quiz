@@ -368,7 +368,7 @@ class SessionDashboardServiceTests {
 
     private static QuizSession session(long... questionIds) {
         List<Long> sessionQuestionIds = Arrays.stream(questionIds).boxed().collect(Collectors.toList());
-        return new QuizSession(SESSION_PUBLIC_ID, sessionQuestionIds);
+        return new QuizSession(SESSION_PUBLIC_ID, "Session", sessionQuestionIds);
     }
 
     private static QuizAttempt attempt(long id, QuizSession session) {

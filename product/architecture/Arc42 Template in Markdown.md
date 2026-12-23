@@ -297,18 +297,19 @@ own DTOs. *session* reaches *questions* only through the published interface
 `questions.api`, translated by its own anti-corruption layer `session.acl`.
 `bootstrap` and `config` belong to neither context.
 
-The API is read-only apart from attempts and answers: questions and sessions
-are created only from the seed data by `SeedDataInitializer`.
+Questions and sessions are created by importing sessions as JSON, either uploaded
+by a trainer (`POST /session`, REQ_11) or read from the seed files by
+`SeedDataInitializer`. Both take the same path through `SessionCatalogService`.
 
 ```mermaid
 flowchart TB
   subgraph questions["questions — the question catalogue"]
     direction TB
     q_ctl["controller/<br/>QuestionController<br/><i>GET /question/{id}</i>"]
-    q_svc["service/<br/>QuestionService · QuestionQueryService"]
-    q_api["api/ — published interface<br/>QuestionQueries · QuestionView · OptionView · QuestionType"]
+    q_svc["service/<br/>QuestionService · QuestionQueryService<br/>QuestionCommandService"]
+    q_api["api/ — published interface<br/>QuestionQueries · QuestionView · OptionView · QuestionType<br/>QuestionCommands · NewQuestion"]
     q_repo["repository/<br/>QuestionRepository"]
-    q_dom["domain/<br/>Question (SINGLE_TABLE): SinglePick · MultiPick · Decision<br/>QuestionOption · OptionState"]
+    q_dom["domain/<br/>Question (SINGLE_TABLE): SinglePick · MultiPick · Decision<br/>QuestionOption · OptionState · QuestionFactory"]
     q_dto["dto/<br/>SinglePick · MultiPick · Decision QuestionDto"]
   end
 
@@ -318,13 +319,13 @@ flowchart TB
     s_svc["service/<br/>SessionCatalogService · QuizAttemptService<br/>AnswerService · SessionDashboardService<br/>domain exceptions"]
     s_repo["repository/<br/>QuizSession · QuizAttempt · Answer Repository"]
     s_dom["domain/<br/>QuizSession · QuizAttempt · Answer"]
-    s_q["domain/question/<br/>QuestionLookup (port) · SessionQuestion<br/>SessionOption · Solution · QuestionKind"]
+    s_q["domain/question/<br/>QuestionLookup · QuestionRegistry (ports)<br/>SessionQuestion · QuestionDefinition<br/>SessionOption · Solution · QuestionKind"]
     s_acl["acl/<br/>QuestionsTranslator"]
     s_dto["dto/"]
   end
 
   boot["bootstrap/<br/>SeedDataInitializer"]
-  cfg["config/<br/>WebConfig (CORS) · ErrorAttributesConfig"]
+  cfg["config/<br/>WebConfig (CORS) · JacksonConfig<br/>ErrorAttributesConfig"]
   db[("PostgreSQL<br/>schema by Flyway")]
 
   q_ctl --> q_svc --> q_repo --> q_dom
@@ -337,7 +338,7 @@ flowchart TB
   s_acl -->|uses| q_api
   s_ctl -.-> s_dto
 
-  boot -->|"seeds both contexts"| q_repo & s_repo
+  boot -->|"imports the seed files"| s_svc
   q_repo & s_repo --> db
 
   classDef ctx fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
@@ -351,18 +352,18 @@ flowchart TB
 | Component | Responsibility |
 | --------- | -------------- |
 | `questions.controller` | `GET /question/{id}`: serves one question of any type to the question components of the UI. |
-| `questions.service` | `QuestionService` loads a question and maps it to its DTO. `QuestionQueryService` implements the published interface for other contexts. |
-| `questions.api` | Published interface of *questions*: `QuestionQueries` and the read models `QuestionView` / `OptionView`. The only part of *questions* that another context may use. |
-| `questions.domain` | JPA entities. `Question` is abstract with `SINGLE_TABLE` inheritance and the discriminator `type` (`SINGLE_PICK`, `MULTI_PICK`, `DECISION`). The solution is stored per option as `OptionState`. |
+| `questions.service` | `QuestionService` loads a question and maps it to its DTO. `QuestionQueryService` and `QuestionCommandService` implement the published interface for other contexts. |
+| `questions.api` | Published interface of *questions*: `QuestionQueries` with the read models `QuestionView` / `OptionView`, and `QuestionCommands`, which stores a `NewQuestion` unless one with the same content exists. The only part of *questions* that another context may use. |
+| `questions.domain` | JPA entities. `Question` is abstract with `SINGLE_TABLE` inheritance and the discriminator `type` (`SINGLE_PICK`, `MULTI_PICK`, `DECISION`). The solution is stored per option as `OptionState`. `QuestionFactory` creates questions from a `NewQuestion`, enforces the rules of each type and assigns the content key. |
 | `questions.dto` | Wire format of a question. The options carry only id and text, never their state, so the solution never reaches the client before the answer is submitted. |
-| `session.controller` | `QuizSessionController` (list and single session), `QuizAttemptController` (attempts and answer submission), `SessionDashboardController` (trainer dashboard, the surface REQ_8 has to protect). Each has its own exception handler that maps the domain exceptions to fixed HTTP status codes. |
-| `session.service` | `SessionCatalogService` reads sessions, `QuizAttemptService` creates and reads attempts, `AnswerService` evaluates and stores a submitted answer, `SessionDashboardService` owns the counting rules of REQ_5 (latest answer per attempt, all-or-nothing correctness, per-option picks). The services throw domain exceptions and know no HTTP status codes. |
+| `session.controller` | `QuizSessionController` (list, single session and import of sessions), `QuizAttemptController` (attempts and answer submission), `SessionDashboardController` (trainer dashboard, the surface REQ_8 has to protect). Each has its own exception handler that maps the domain exceptions to fixed HTTP status codes. |
+| `session.service` | `SessionCatalogService` reads and imports sessions, `QuizAttemptService` creates and reads attempts, `AnswerService` evaluates and stores a submitted answer, `SessionDashboardService` owns the counting rules of REQ_5 (latest answer per attempt, all-or-nothing correctness, per-option picks). The services throw domain exceptions and know no HTTP status codes. |
 | `session.domain` | JPA entities `QuizSession`, `QuizAttempt`, `Answer`. Questions are referenced by id only. |
-| `session.domain.question` | *session*'s own view of a question: the port `QuestionLookup` and the value types `SessionQuestion`, `SessionOption`, `Solution`, `QuestionKind`. |
-| `session.acl` | `QuestionsTranslator` implements `QuestionLookup` on top of `questions.api`. It is the only class of *session* that knows *questions*. |
+| `session.domain.question` | *session*'s own view of a question: the ports `QuestionLookup` (reading) and `QuestionRegistry` (creating) and the value types `SessionQuestion`, `QuestionDefinition`, `SessionOption`, `Solution`, `QuestionKind`. |
+| `session.acl` | `QuestionsTranslator` implements `QuestionLookup` and `QuestionRegistry` on top of `questions.api`. It is the only class of *session* that knows *questions*. |
 | `session.dto` | Wire format of sessions, attempts, answers and the dashboard. `AnswerDto` returns the correct options only after a submission. The `Dashboard*` types carry the solution on purpose and are served only by the trainer dashboard. |
-| `config/` | `WebConfig` (CORS) and `ErrorAttributesConfig`, which removes the request path from default error responses. |
-| `bootstrap/` | `SeedDataInitializer`: the only way questions and sessions come into the system. Inserts the seed data of both contexts on first startup and refuses invalid seed data. Spans both contexts and therefore belongs to neither. |
+| `config/` | `WebConfig` (CORS), `ErrorAttributesConfig`, which removes the request path from default error responses, and `JacksonConfig`, which lets the import of sessions reject unknown properties. |
+| `bootstrap/` | `SeedDataInitializer` imports the seed files on startup, the same way as an uploaded file. It skips sessions that already exist, so that a restart does not undo an upload, and refuses invalid seed data. |
 
 ### quizzler-db (PostgreSQL schema)
 
@@ -403,6 +404,7 @@ erDiagram
     varchar text              "not null, len 2000"
     varchar positive_category "DECISION only: label of the category of the CORRECT options"
     varchar negative_category "DECISION only: label of the category of all other options"
+    varchar content_key    UK "SHA-256 of the content; null if stored before V3"
   }
 
   question_option {
@@ -415,7 +417,7 @@ erDiagram
   quiz_session {
     bigint  id        PK
     varchar public_id UK "id used in URLs and by the API"
-    varchar name         "shown to the trainer and the quizzers"
+    varchar name      UK "not null, shown to the trainer and the quizzers"
   }
 
   quiz_attempt {
@@ -441,7 +443,7 @@ erDiagram
 | ----- | ------- |
 | `question` | All question types in one table (`SINGLE_TABLE` inheritance); `type` is the discriminator. The only subtype-specific columns are the two category labels of a decision question, null for every other type. |
 | `question_option` | The options of a question. `state` carries the correctness — it is stored as an explicit numeric code so further states can be added without reinterpreting existing rows. |
-| `quiz_session` | A quiz handed out to participants under a `public_id`, with its name. Created only from the seed data. |
+| `quiz_session` | A quiz handed out to participants under a `public_id`, with its unique name. Created and replaced by importing a session file. |
 | `quiz_session_question` | Collection table of the session: which questions, in which order; `position` fixes the order. |
 | `quiz_attempt` | One participant's run through a session, addressed by its own `public_id`. |
 | `answer` | One submission for one question of an attempt, with its timestamp. |
@@ -814,7 +816,7 @@ flowchart LR
 | Term | Meaning |
 | ---- | ------- |
 | Quiz specification | The ordered list of questions a quiz consists of, referenced by question id. Holds no state of a run. |
-| Session | A quiz specification handed out to quizzers under a public id, optionally with a name. Its label is the name, or the public id when it has none. |
+| Session | A quiz specification handed out to quizzers under a public id, with a unique name. |
 | Attempt | One quizzer's run through a session, addressed by its own public id. Completed when every question of the specification has an answer. |
 | Answer | One submission of selected option ids for one question of an attempt. Append-only; the most recent answer per attempt and question counts. |
 | Session catalogue | The trainer's searchable list of all sessions (REQ_7). |
@@ -832,7 +834,8 @@ flowchart LR
   - `AnswerService` needs the solution of the answered question, which it returns with every submitted answer.
   - `QuizAttemptService` needs the id and type of every question of the specification.
   - `SessionDashboardService` needs title, text, type, category labels and the options including their state.
-- `SeedDataInitializer` creates data of both contexts from the same seed files and `WebConfig` configures the web layer as a whole, so both belong to neither context.
+- Session creates the questions of an imported session through `QuestionCommands`. No transaction spans both contexts (see the ADR on the session upload).
+- `SeedDataInitializer` starts the import of the seed files and `WebConfig` configures the web layer as a whole, so both belong to neither context.
 
 **Angular design principles**
 This section is dedicated to applied design principles for the angular ui.
@@ -1054,6 +1057,7 @@ Design Decisions
     - The *Alternatives* of the bounded-context ADR above refer to the REQ_7 ADR for the split by audience into separate controller classes. For the session list this no longer holds; the dashboard keeps its own `SessionDashboardController`.
     - `SessionCatalogControllerTests` keeps its name for the end-to-end tests of the list and of the single session, although the controller it is named after no longer exists.
     - *Update 2026-10-28:* `POST /session`, `QuizSessionService` and `QuizSessionDto` were removed on purpose. Questions and sessions are created only from the seed data, so `QuizSessionController` serves only `GET /session` and `GET /session/{publicId}`.
+    - *Update 2026-12-23:* REQ_11 reintroduces creating sessions through the API, as an idempotent import of a session file. See the ADR on the session upload below.
 
 - **ADR: the database schema is managed by Flyway migrations; Hibernate only validates it.** *(accepted, 2026-10-28 — maintenance)*
 
@@ -1073,6 +1077,36 @@ Design Decisions
     - Dropping a database and starting over remains possible at any time. Flyway rebuilds the schema from the scripts and the seed data is inserted again.
     - As long as no instance holds data worth keeping, applied scripts may still be changed, provided that every database is recreated afterwards. Once that changes, new scripts are the only way to change the schema.
     - Flyway 8.5 is not tested against the H2 version used by the tests and logs a warning about it. This is accepted, because H2 runs the tests only.
+
+- **ADR: a session upload is an idempotent import coordinated by *session*, without a transaction across the contexts.** *(accepted, 2026-12-23 — REQ_11)*
+
+    *Context.* An uploaded file contains sessions together with their questions, so one import writes to both bounded contexts. It shall remain possible to place *questions* and *session* in different databases. An import can be interrupted at any point.
+
+    *Decision.*
+    - *session* owns the use case. It creates questions through a port of its own, implemented in `session.acl` on top of a new command interface in `questions.api`. *questions* still does not depend on *session*.
+    - No transaction spans both contexts. Each context commits its own writes locally.
+    - The whole file is validated before the first write.
+    - For each session, the questions are written first and the session last. The session, its name and its complete question list are written in one local transaction of *session*.
+    - Both steps are idempotent:
+      - *questions* identifies a question by a unique key over its content (type, title, text, categories, ordered options and their state). It returns the id of an existing question with that key, or creates the question. Stored questions are not modified by an import.
+      - *session* identifies a session by its `sessionId`. It creates the session, or replaces its name and question list with those in the file.
+    - The file also wins when its content has changed and the session already has attempts.
+    - A failed import is repaired by uploading the same file again. There is no compensation or automatic resume.
+
+    *Alternatives.*
+    - **One transaction across both contexts** was rejected: it ties them to one database.
+    - **A saga with compensation** was rejected: compensation can itself be interrupted, while repeating the import needs no additional state.
+    - **Identifying questions by session and position** was rejected: inserting or reordering questions would attach recorded answers to different questions.
+    - **A separate upload context** was rejected: it would have no model of its own.
+    - **Rejecting changed content once a session has attempts** was rejected: a mistake in a question could then no longer be corrected by uploading the file again.
+
+    *Consequences.*
+    - After an interruption, the database may not match the file: some sessions may be imported and others not, and questions may exist that no session references. A session never becomes visible with an incomplete question list.
+    - Replaced questions stay stored without a reference. Cleaning them up is not part of this decision.
+    - Answers to changed or removed questions stay stored but disappear from the dashboard, and finished attempts can count as unfinished again. Accidentally reusing a `sessionId` overwrites that session's name and question list.
+    - Sessions with an identical question share it. Editing questions in place would need a new decision.
+    - Both keys need a unique constraint, so that concurrent uploads create no duplicates.
+    - Questions stored before this change need their content key backfilled. Otherwise, re-uploading a seeded session replaces its questions and its dashboard no longer shows the earlier answers.
 
 Quality Requirements 
 ====================

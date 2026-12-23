@@ -23,7 +23,7 @@ That makes it the one trainer view whose content is deliberately public, and it 
 appear on it:
 
 * Nothing but this one session and its link is displayed. No other session, no navigation that reveals the session list, no figure from the dashboard, and never a question or its solution.
-* The session is identified on screen by its **name** (its public id when it has none, following the label rule of [REQ_7](REQ_7_Find_And_Navigate_To_Statistics_Session.md)), so that the trainer sees which session is being projected before the attendees scan it.
+* The session is identified on screen by its **name**, which is mandatory and unique ([REQ_10](REQ_10_Make_Session_Name_Unique.md)), so that the trainer sees which session is being projected before the attendees scan it.
 
 Behavior:
 
@@ -71,7 +71,7 @@ Acceptance Criteria:
 * The same address is displayed as readable text on the page.
 * The QR code is generated without calling the API.
 * The code is displayed large enough and in sufficient contrast to be scanned when projected, and stays square across window sizes.
-* The name of the session — its public id when it has none — is displayed together with the code.
+* The name of the session is displayed together with the code.
 
 *The copy action*
 

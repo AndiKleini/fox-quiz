@@ -23,11 +23,6 @@ describe('HarnessSessionCatalogueComponent', () => {
     expect(text()).toContain('iSAQB Pool');
   });
 
-  it('lists_a_session_without_a_name_under_its_public_id', () => {
-    expect(text()).toContain('11111111-2222-3333-4444-555555555555');
-    expect(element('.session-label-unnamed')).toBeTruthy();
-  });
-
   it('the_statistics_link_leads_to_the_dashboard_harness', () => {
     const statistics = element<HTMLAnchorElement>('.session-actions a');
 

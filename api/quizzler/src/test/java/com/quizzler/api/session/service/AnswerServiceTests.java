@@ -56,7 +56,7 @@ class AnswerServiceTests {
         AnswerDto expected = new AnswerDto(
                 ANSWER_ID, ATTEMPT_PUBLIC_ID, QUESTION_ID, List.of(SELECTED_OPTION_ID), List.of(CORRECT_OPTION_ID), before);
         List<Long> questionIds = List.of(QUESTION_ID);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(questionLookup.findSolution(QUESTION_ID)).thenReturn(Optional.of(new Solution(List.of(CORRECT_OPTION_ID))));
@@ -91,7 +91,7 @@ class AnswerServiceTests {
     @Test
     void submitAnswer_when_question_not_found_throws() {
         List<Long> questionIds = List.of(QUESTION_ID);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
         when(questionLookup.findSolution(QUESTION_ID)).thenReturn(Optional.empty());
@@ -107,7 +107,7 @@ class AnswerServiceTests {
     void submitAnswer_when_question_is_not_part_of_session_throws() {
         long QUESTION_THAT_IS_NOT_IN_SESSION = QUESTION_ID + 1;
         List<Long> questionIds = List.of(QUESTION_ID);
-        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, questionIds);
+        QuizSession session = new QuizSession(SESSION_PUBLIC_ID, "Session", questionIds);
         QuizAttempt attempt = new QuizAttempt(ATTEMPT_PUBLIC_ID, session);
         when(quizAttemptRepository.findByPublicId(ATTEMPT_PUBLIC_ID)).thenReturn(Optional.of(attempt));
 

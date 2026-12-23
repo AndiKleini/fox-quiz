@@ -33,8 +33,8 @@ public class QuizSessionControllerTests {
 
     @Test
     public void getSession_when_exists_returns_dto_with_question_count(@Autowired WebTestClient webTestClient) {
-        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, List.of(SEEDED_QUESTION_ID)));
-        SessionListItemDto expected = new SessionListItemDto(SESSION_PUBLIC_ID, null, 1);
+        quizSessionRepository.save(new QuizSession(SESSION_PUBLIC_ID, "Session", List.of(SEEDED_QUESTION_ID)));
+        SessionListItemDto expected = new SessionListItemDto(SESSION_PUBLIC_ID, "Session", 1);
 
         webTestClient.get().uri(SESSION + "/{publicId}", SESSION_PUBLIC_ID).exchange()
                 .expectStatus().isOk()

@@ -28,6 +28,11 @@ class StubSessionCatalogueService {
     return of(new SessionPage(
       page, PAGE_SIZE, matching.length, from + PAGE_SIZE >= matching.length, content));
   }
+
+  /** Accepts every file without reading it, so that the button can be exercised without a backend. */
+  importSessions(): Observable<SessionListItem[]> {
+    return of([new SessionListItem('isaqb-pool', 'iSAQB Pool', 45)]);
+  }
 }
 
 @Component({
@@ -65,8 +70,8 @@ export class HarnessSessionCatalogueComponent {
 }
 
 /**
- * A deterministic set of sessions covering what the list has to survive: named and nameless
- * ones, two sharing a label, and enough of them to scroll through several slices.
+ * A deterministic set of sessions covering what the list has to survive: two
+ * names differing in case only, and enough of them to scroll through several slices.
  */
 function generatedSessions(scenario: Scenario): SessionListItem[] {
   if (scenario === 'empty') {
@@ -76,27 +81,26 @@ function generatedSessions(scenario: Scenario): SessionListItem[] {
     new SessionListItem('isaqb-pool', 'iSAQB Pool', 45),
     new SessionListItem('isaqb-all', 'iSAQB Alle Fragen', 38),
     new SessionListItem('session-part-1-2', 'Workshop Teil 1 und 2', 5),
-    // no name: the list falls back to the public id as label
-    new SessionListItem('11111111-2222-3333-4444-555555555555', undefined, 4),
-    // same label twice: the order is completed by the public id
+    new SessionListItem('11111111-2222-3333-4444-555555555555', 'Beispiel-Session', 4),
+    // names differing in case only: the order is completed by the public id
     new SessionListItem('doppelt-a', 'Doppelter Name', 6),
-    new SessionListItem('doppelt-b', 'Doppelter Name', 7)
+    new SessionListItem('doppelt-b', 'doppelter name', 7)
   ];
   for (let index = sessions.length; index < SESSION_COUNT; index++) {
     sessions.push(new SessionListItem(`workshop-${index}`, `Workshop ${index}`, (index % 9) + 3));
   }
-  return sessions.sort(byLabelThenPublicId);
+  return sessions.sort(byNameThenPublicId);
 }
 
-/** The order of the list: by label, case-insensitively, completed by the unique public id. */
-function byLabelThenPublicId(first: SessionListItem, second: SessionListItem): number {
-  const byLabel = first.label.toLocaleLowerCase().localeCompare(second.label.toLocaleLowerCase());
-  return byLabel !== 0 ? byLabel : first.publicId.localeCompare(second.publicId);
+/** The order of the list: by name, case-insensitively, completed by the unique public id. */
+function byNameThenPublicId(first: SessionListItem, second: SessionListItem): number {
+  const byName = first.name.toLocaleLowerCase().localeCompare(second.name.toLocaleLowerCase());
+  return byName !== 0 ? byName : first.publicId.localeCompare(second.publicId);
 }
 
 /** All words of the term have to appear in the name or in the public id. */
 function matches(session: SessionListItem, search: string): boolean {
   const words = search.trim().toLocaleLowerCase().split(/\s+/).filter(word => word.length > 0);
-  const searchable = `${session.name ?? ''} ${session.publicId}`.toLocaleLowerCase();
+  const searchable = `${session.name} ${session.publicId}`.toLocaleLowerCase();
   return words.every(word => searchable.includes(word));
 }

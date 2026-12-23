@@ -2,10 +2,8 @@ package com.quizzler.api.session.service;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import java.util.stream.Collectors;
 
 import com.quizzler.api.session.domain.Answer;
