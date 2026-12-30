@@ -4,7 +4,7 @@ A page that lists all available sessions and lets the trainer find one and navig
 statistics. It is the entry point into the session dashboard
 ([REQ_5](REQ_5_Session_Dashboard.md)) — without it a trainer has to know a session's public id by
 heart. The entry of a session carries a second link, to the publish view
-([REQ_9](REQ_9_Publish_Session_To_Quizzers)), so that the page is the one place from which a session
+([REQ_9](REQ_9_Publish_Session_To_Quizzers.md)), so that the page is the one place from which a session
 is reached at all.
 
 Like the dashboard it reaches, this page is **trainer-facing** and must not be reachable by a
@@ -60,8 +60,8 @@ Behavior:
 *Selection*
 
 * Each entry offers a link to the **statistics** of the session — the session dashboard of [REQ_5](REQ_5_Session_Dashboard.md).
-* Each entry offers a link to the **publish** view of the session ([REQ_9](REQ_9_Publish_Session_To_Quizzers)), from which the trainer hands the quiz to the attendees. The two links sit next to each other on the entry: statistics is where a conducted session is read, publish is where a session is started.
-* This page owns the link, not the publish view behind it — what that view shows is [REQ_9](REQ_9_Publish_Session_To_Quizzers)'s matter. As long as REQ_9 is not realised the control is shown as not yet available rather than leading to an address that does not answer; a link into nothing is worse than a visibly pending one.
+* Each entry offers a link to the **publish** view of the session ([REQ_9](REQ_9_Publish_Session_To_Quizzers.md)), from which the trainer hands the quiz to the attendees. The two links sit next to each other on the entry: statistics is where a conducted session is read, publish is where a session is started.
+* This page owns the link, not the publish view behind it — what that view shows is [REQ_9](REQ_9_Publish_Session_To_Quizzers.md)'s matter.
 * Every navigation out of this page addresses the session by its public id, never by its name — names are not stable.
 
 *States*
@@ -102,7 +102,7 @@ Acceptance Criteria:
 *Selection*
 
 * The entry for a session has a link to the statistics page, which navigates to the session dashboard of that session, addressed by its public id.
-* The entry for a session has a link to the publish page ([REQ_9](REQ_9_Publish_Session_To_Quizzers)), next to the statistics link; while REQ_9 is not realised the control is visibly unavailable and navigates nowhere.
+* The entry for a session has a link to the publish page ([REQ_9](REQ_9_Publish_Session_To_Quizzers.md)), next to the statistics link, which navigates to the publish page of that session, addressed by its public id.
 
 *States*
 

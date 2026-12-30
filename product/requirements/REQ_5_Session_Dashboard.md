@@ -74,5 +74,5 @@ Acceptance Criteria:
 
 ## Open points
 
-* Whether the per-question figures should also be expressed as a pass rate (e.g. "12 of 20, 60 %") in the list itself or only in the question detail ([REQ_6](REQ_6_Question_Answers_In_Session_Dashboard.md)).
+* Whether the per-question figures should also be expressed as a pass rate (e.g. "12 of 20, 60 %") in the list itself or only in the question detail ([REQ_6](REQ_6_Question_Answers_In_Session_Dashboard_obsolete.md)).
 * Time-based statistics (min / max / average duration per session and per question) are deliberately **not** part of this requirement; they are tracked in [ideas.md](ideas.md). They would require a start timestamp on the attempt, which the domain does not carry today.
