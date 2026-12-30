@@ -1,0 +1,13 @@
+Quizzler
+Copyright 2026 Andreas Kleinbichler
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), except for the
+following part:
+
+product/architecture/
+    The architecture documentation is based on the arc42 template and is
+    licensed under the Creative Commons Attribution-ShareAlike 4.0
+    International License (https://creativecommons.org/licenses/by-sa/4.0/).
+    arc42, the template for documentation of software and system architecture,
+    was created by Dr. Gernot Starke, Dr. Peter Hruschka and contributors.
+    See https://arc42.org. The template was filled in and adapted for Quizzler.
