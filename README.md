@@ -4,6 +4,24 @@ Quizzler is a web application for anonymous quizzes in trainings and workshops. 
 by scanning a QR code and see the correct solution right after each answer. The trainer sees which
 topics were understood and which need repeating.
 
+<table>
+  <tr>
+    <th>1. Join</th>
+    <th>2. Answer</th>
+    <th>3. Evaluate</th>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><a href="docs/screenshots/invitation.png"><img src="docs/screenshots/invitation.png" alt="Invitation page with the QR code and the link of a session"></a></td>
+    <td width="33%" valign="top"><a href="docs/screenshots/question.png"><img src="docs/screenshots/question.png" alt="Answered decision question: four options are marked as correct, one as wrong"></a></td>
+    <td width="33%" valign="top"><a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" alt="Trainer dashboard with the number of attempts and the correct and incorrect answers per question"></a></td>
+  </tr>
+  <tr>
+    <td>Participants scan a QR code or open the link.</td>
+    <td>They see right away what was correct.</td>
+    <td>The trainer sees which topics need repeating.</td>
+  </tr>
+</table>
+
 ## Features
 
 - **Join without an account:** participants open a link or scan a QR code.
