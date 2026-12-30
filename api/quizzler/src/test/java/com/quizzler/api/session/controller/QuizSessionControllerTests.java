@@ -6,6 +6,8 @@ import java.util.List;
 
 import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.dto.SessionListItemDto;
+import com.quizzler.api.session.repository.AnswerRepository;
+import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,8 +28,17 @@ public class QuizSessionControllerTests {
     @Autowired
     private QuizSessionRepository quizSessionRepository;
 
+    @Autowired
+    private QuizAttemptRepository quizAttemptRepository;
+
+    @Autowired
+    private AnswerRepository answerRepository;
+
     @BeforeEach
     void seedTestData() {
+        // the tests share one database, so other test classes may have left attempts behind
+        answerRepository.deleteAll();
+        quizAttemptRepository.deleteAll();
         quizSessionRepository.deleteAll();
     }
 
