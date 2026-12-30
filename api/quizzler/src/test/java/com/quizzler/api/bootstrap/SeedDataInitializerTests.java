@@ -58,21 +58,19 @@ public class SeedDataInitializerTests {
                 .extracting(QuizSession::getPublicId, QuizSession::getName)
                 .containsExactlyInAnyOrder(
                         tuple("11111111-2222-3333-4444-555555555555", "Beispiel-Session"),
-                        tuple("session-part-1-2", "Workshop Teil 1 und 2"),
-                        tuple("isaqb-all", "iSAQB Alle Fragen"),
-                        tuple("isaqb-pool", "iSAQB Pool"));
+                        tuple("session-part-1-2", "Workshop Teil 1 und 2"));
     }
 
     @Test
     void run_never_overwrites_a_session_that_was_changed() {
         seedDataInitializer.run();
         transactionTemplate.executeWithoutResult(status ->
-                quizSessionRepository.findByPublicId("isaqb-pool").orElseThrow()
+                quizSessionRepository.findByPublicId("session-part-1-2").orElseThrow()
                         .replaceWith("Fragensammlung für Freitag", List.of()));
 
         seedDataInitializer.run();
 
-        assertThat(nameOf("isaqb-pool")).isEqualTo("Fragensammlung für Freitag");
+        assertThat(nameOf("session-part-1-2")).isEqualTo("Fragensammlung für Freitag");
     }
 
     @Test
@@ -80,7 +78,7 @@ public class SeedDataInitializerTests {
         seedDataInitializer.run();
 
         assertThat(questionRepository.findAll())
-                .hasSize(4 + 5 + 38 + 45)
+                .hasSize(4 + 5)
                 .allSatisfy(question -> assertThat(question.getContentKey()).isNotNull());
     }
 
@@ -89,7 +87,7 @@ public class SeedDataInitializerTests {
         seedDataInitializer.run();
         seedDataInitializer.run();
 
-        assertThat(quizSessionRepository.findAll()).hasSize(4);
+        assertThat(quizSessionRepository.findAll()).hasSize(2);
     }
 
     private String nameOf(String publicId) {

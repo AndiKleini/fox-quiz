@@ -72,7 +72,7 @@ Behavior:
 
 *Existing sessions*
 
-* The sessions created by the seed data receive a name, so that the page is useful on a freshly seeded database. These are four: the default seed session (public id `11111111-2222-3333-4444-555555555555`, 4 questions), the workshop session (`session-part-1-2`, 5 questions) and the two iSAQB sessions (`isaqb-all`, 38 questions, and `isaqb-pool`, 45 questions).
+* The sessions created by the seed data receive a name, so that the page is useful on a freshly seeded database. These are two: the default seed session (public id `11111111-2222-3333-4444-555555555555`, 4 questions) and the workshop session (`session-part-1-2`, 5 questions).
 * The seeder skips a session that already exists, so it never overwrites a session the trainer has replaced by an upload ([REQ_11](REQ_11_Upload_Session.md)).
 * Sessions stored without a name before [REQ_10](REQ_10_Make_Session_Name_Unique.md) was realised received their public id as name in a one-off migration.
 
@@ -116,7 +116,7 @@ Acceptance Criteria:
 
 ## Open points
 
-* Which concrete names the four seeded sessions receive. *"iSAQB Pool (45 Fragen)"* is the shape the requirement uses as its example; the wording is a product decision and does not affect any acceptance criterion.
+* Which concrete names the two seeded sessions receive. *"iSAQB Pool (45 Fragen)"* is the shape the requirement uses as its example; the wording is a product decision and does not affect any acceptance criterion.
 * Where the trainer-only endpoints live. The session list is trainer-only, while `GET /session/{publicId}` must stay reachable for the quizzer, and the dashboard of [REQ_5](REQ_5_Session_Dashboard.md) already sits below that same public prefix as `/session/{publicId}/dashboard`. Protecting by path prefix would be the cheapest and least forgettable rule; protecting an enumerated list of endpoints leaks as soon as one is forgotten. The layout is decided in [REQ_8](REQ_8_Trainer_Access_Control.md), which owns the protection rule; this requirement only records that the two kinds of endpoint are currently interleaved.
 * Deleting a session — deferred with the scope above. It needs a decision about the attempts and answers of the session.
 * Substring matching cannot use an ordinary index — the search reads all sessions. That is unproblematic at the expected scale of tens of sessions, and it is the point at which to reconsider if a deployment ever holds thousands.

@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 public class SeedDataInitializer implements CommandLineRunner {
 
     private static final List<String> SEED_FILES =
-            List.of("example-questions.json", "workshop-questions.json", "isaqb-questions.json");
+            List.of("example-questions.json", "workshop-questions.json");
 
     private final ObjectMapper objectMapper;
     private final SessionCatalogService sessionCatalogService;
