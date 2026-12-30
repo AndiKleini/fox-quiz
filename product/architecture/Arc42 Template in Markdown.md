@@ -190,6 +190,13 @@ flowchart TB
   end
 
   err["ErrorComponent<br/><i>/error</i>"]
+  tar["TrainerAccessRequiredComponent<br/><i>/trainer-access-required</i>"]
+
+  subgraph access["trainer-access/"]
+    direction TB
+    guard["trainerAccessGuard"]
+    icpt["trainerAccessInterceptor"]
+  end
 
   subgraph qc["Question components"]
     direction TB
@@ -211,6 +218,7 @@ flowchart TB
     qs["QuestionService"]
     scs["SessionCatalogueService"]
     sds["SessionDashboardService"]
+    tas["TrainerAccessService"]
   end
 
   ent["entities/<br/>QuizSession · QuizAttempt · Answer · QuestionAnswer<br/>Question (SinglePick · MultiPick · Decision)<br/>SessionPage · SessionListItem · SessionDashboard · DashboardQuestionPage"]
@@ -219,7 +227,9 @@ flowchart TB
 
   main --> cfg --> app
   cfg -.-> rts
-  rts -.->|activates| quizzer & trainer & err & harn
+  rts -.->|activates| quizzer & err & tar & harn
+  rts -.->|activates| guard -.->|"with access"| trainer
+  guard -.->|"without access"| tar
   app --> quizzer & trainer
 
   step -->|"@switch on question type"| sp & mp & dec
@@ -236,15 +246,18 @@ flowchart TB
   cat & inv -->|"getSessions · getSession"| scs
   dash -->|"getDashboard · getQuestions"| sds
 
-  ss & qas & qs & scs & sds --> http --> api
+  guard -->|"hasAccess"| tas
+
+  ss & qas & qs & scs & sds & tas --> http -->|"through"| icpt --> api
+  icpt -.->|"on 401"| tar
   svc -.->|"maps to"| ent
 
   classDef comp fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
   classDef service fill:#ede9fe,stroke:#7c3aed,color:#4c1d95;
   classDef ext fill:#f1f5f9,stroke:#64748b,color:#334155;
   classDef unused fill:#f8fafc,stroke:#cbd5e1,color:#94a3b8,stroke-dasharray: 4 3;
-  class app,sess,step,fin,cat,inv,dash,err,base,sp,mp,dec,decb,dq comp;
-  class ss,qas,qs,scs,sds service;
+  class app,sess,step,fin,cat,inv,dash,err,tar,base,sp,mp,dec,decb,dq comp;
+  class ss,qas,qs,scs,sds,tas,guard,icpt service;
   class http,api,ent,main,cfg,rts ext;
   class spin,harn unused;
 ```
@@ -262,12 +275,14 @@ flowchart TB
 | `QuizAttemptStepFinalComponent` | Completion page of an attempt; purely presentational, reads its ids from the route. |
 | `SessionCatalogueComponent` | The trainer's list of all sessions (REQ_7): debounced search over all sessions, loaded slice by slice while scrolling; links each session to its dashboard and its invitation. |
 | `SessionStartInviteComponent` | Shows one session to the room (REQ_9): its start address as a QR code and as text to copy. Displays nothing else. |
-| `SessionDashboardComponent` | Trainer dashboard of a session (REQ_5): the attempt figures and the questions with their answer figures, loaded slice by slice while scrolling. Discloses the solutions, so it must not be reachable by a quizzer (REQ_8). |
+| `SessionDashboardComponent` | Trainer dashboard of a session (REQ_5): the attempt figures and the questions with their answer figures, loaded slice by slice while scrolling. Discloses the solutions, so it is guarded and the API requires trainer access (REQ_8). |
 | `DashboardQuestionComponent` | One question of the dashboard: title, type, answer figures and the per-option figures behind an accordion. |
-| `ErrorComponent` | Generic error page; every failing service call routes here. |
+| `ErrorComponent` | Generic error page; every failing service call routes here, except a 401, which leads to `TrainerAccessRequiredComponent`. |
+| `TrainerAccessRequiredComponent` | Shown instead of a trainer view when the caller has no trainer access (REQ_8). Appears under the address of the requested view, so a reload opens it once the cookie is set. |
+| `trainer-access/` | `trainerAccessGuard` asks the API for trainer access before a trainer view opens. `trainerAccessInterceptor` lets the browser send the trainer cookie to the API and shows the page about missing access when an open view gets a 401. |
 | `LoadingSpinnerComponent` | Standalone spinner, not referenced by any template yet (the session page renders a plain "Loading…" text instead). |
 | `Harness…Component` | Development pages under `/harness/*`, one per presentational component or trainer view. They provide fixed data or replace the service with a stub, so the component can be exercised without a backend. |
-| `services/` | Thin HTTP facades (`SessionService`, `QuizAttemptService`, `QuestionService`, `SessionCatalogueService`, `SessionDashboardService`), root-provided and stateless. |
+| `services/` | Thin HTTP facades (`SessionService`, `QuizAttemptService`, `QuestionService`, `SessionCatalogueService`, `SessionDashboardService`, `TrainerAccessService`), root-provided and stateless. |
 | `entities/` | Plain data classes shared as HTTP response types and view models. `QuestionAnswer` and its subclasses hold the type-specific rules of an answer (size, comparison). |
 
 **Communication between attempt step and question component**
@@ -325,7 +340,7 @@ flowchart TB
   end
 
   boot["bootstrap/<br/>SeedDataInitializer"]
-  cfg["config/<br/>WebConfig (CORS) · JacksonConfig<br/>ErrorAttributesConfig"]
+  cfg["config/<br/>WebConfig (CORS) · JacksonConfig<br/>ErrorAttributesConfig<br/>TrainerAccessInterceptor · TrainerAccess<br/>PublicEndpoint<br/>TrainerAccessController <i>GET /trainer-access</i>"]
   db[("PostgreSQL<br/>schema by Flyway")]
 
   q_ctl --> q_svc --> q_repo --> q_dom
@@ -356,13 +371,13 @@ flowchart TB
 | `questions.api` | Published interface of *questions*: `QuestionQueries` with the read models `QuestionView` / `OptionView`, and `QuestionCommands`, which stores a `NewQuestion` unless one with the same content exists. The only part of *questions* that another context may use. |
 | `questions.domain` | JPA entities. `Question` is abstract with `SINGLE_TABLE` inheritance and the discriminator `type` (`SINGLE_PICK`, `MULTI_PICK`, `DECISION`). The solution is stored per option as `OptionState`. `QuestionFactory` creates questions from a `NewQuestion`, enforces the rules of each type and assigns the content key. |
 | `questions.dto` | Wire format of a question. The options carry only id and text, never their state, so the solution never reaches the client before the answer is submitted. |
-| `session.controller` | `QuizSessionController` (list, single session and import of sessions), `QuizAttemptController` (attempts and answer submission), `SessionDashboardController` (trainer dashboard, the surface REQ_8 has to protect). Each has its own exception handler that maps the domain exceptions to fixed HTTP status codes. |
+| `session.controller` | `QuizSessionController` (list, single session and import of sessions), `QuizAttemptController` (attempts and answer submission), `SessionDashboardController` (trainer dashboard, trainers only). The endpoints of the quiz flow are marked with `@PublicEndpoint`, all others require trainer access. Each has its own exception handler that maps the domain exceptions to fixed HTTP status codes. |
 | `session.service` | `SessionCatalogService` reads and imports sessions, `QuizAttemptService` creates and reads attempts, `AnswerService` evaluates and stores a submitted answer, `SessionDashboardService` owns the counting rules of REQ_5 (latest answer per attempt, all-or-nothing correctness, per-option picks). The services throw domain exceptions and know no HTTP status codes. |
 | `session.domain` | JPA entities `QuizSession`, `QuizAttempt`, `Answer`. Questions are referenced by id only. |
 | `session.domain.question` | *session*'s own view of a question: the ports `QuestionLookup` (reading) and `QuestionRegistry` (creating) and the value types `SessionQuestion`, `QuestionDefinition`, `SessionOption`, `Solution`, `QuestionKind`. |
 | `session.acl` | `QuestionsTranslator` implements `QuestionLookup` and `QuestionRegistry` on top of `questions.api`. It is the only class of *session* that knows *questions*. |
 | `session.dto` | Wire format of sessions, attempts, answers and the dashboard. `AnswerDto` returns the correct options only after a submission. The `Dashboard*` types carry the solution on purpose and are served only by the trainer dashboard. |
-| `config/` | `WebConfig` (CORS), `ErrorAttributesConfig`, which removes the request path from default error responses, and `JacksonConfig`, which lets the import of sessions reject unknown properties. |
+| `config/` | `WebConfig` (CORS), `ErrorAttributesConfig`, which removes the request path from default error responses, and `JacksonConfig`, which lets the import of sessions reject unknown properties. The trainer access control (REQ_8): `TrainerAccessInterceptor` answers 401 unless the handler method is a `@PublicEndpoint` or `TrainerAccess` finds the secret in the cookie. `TrainerAccessController` serves `GET /trainer-access` for the routing guard of the UI. |
 | `bootstrap/` | `SeedDataInitializer` imports the seed files on startup, the same way as an uploaded file. It skips sessions that already exist, so that a restart does not undo an upload, and refuses invalid seed data. |
 
 ### quizzler-db (PostgreSQL schema)
@@ -743,7 +758,8 @@ Quality and/or Performance Features
 :   Each service runs as a **single** container (no replicas). A named
     **volume** persists the database across restarts, and `quizzler-api`'s
     idempotent `SeedDataInitializer` seeds `quizzler-db` on first healthy
-    startup.
+    startup. `TRAINER_SECRET` activates the trainer access control of
+    `quizzler-api`. It is empty by default, which leaves every endpoint open.
 
 Mapping of Building Blocks to Infrastructure
 
@@ -863,6 +879,7 @@ This section lists the design principles applied when creating Java Spring Boot 
 - *Constructor injection only*: collaborators are `private final` fields wired through a single constructor; field and setter injection are not used. This keeps dependencies explicit and lets services be unit-tested as plain objects (see the **Unit testing** conventions).
 - *Transaction boundaries live on the service methods*: mutating use cases are annotated `@Transactional`, read-only queries `@Transactional(readOnly = true)`, and `spring.jpa.open-in-view=false` keeps the persistence context out of the web layer — DTOs are fully populated inside the transaction so no lazy-loading happens during serialization.
 - *Cross-cutting web configuration is centralized*: concerns such as CORS are configured once in `WebConfig`, not scattered across controllers.
+- *Endpoints are protected by default*: an endpoint requires trainer access unless its handler method is marked with `@PublicEndpoint`. Making one public also means adding it to the list in `TrainerAccessActiveTests`.
 
 
 
