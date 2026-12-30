@@ -25,10 +25,10 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @AutoConfigureWebTestClient
 public class QuestionControllerTests {
 
-    private static final String QUESTION_TITLE = "Layered architecture question";
-    private static final String QUESTION_TEXT = "Which quality is best improved by a layered architecture?";
-    private static final String OPTION_TEXT_1 = "Runtime efficiency.";
-    private static final String OPTION_TEXT_2 = "Flexibility in modifying the system.";
+    private static final String QUESTION_TITLE = "Refactoring question";
+    private static final String QUESTION_TEXT = "What does refactoring leave unchanged?";
+    private static final String OPTION_TEXT_1 = "The structure of the code.";
+    private static final String OPTION_TEXT_2 = "The behaviour of the software.";
 
     @Autowired
     private QuestionRepository questionRepository;

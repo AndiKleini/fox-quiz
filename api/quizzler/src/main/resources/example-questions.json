@@ -4,49 +4,54 @@
     "name": "Beispiel-Session",
     "questions": [
       {
-        "title": "Question ES 1",
-        "text": "Which of the following qualities can most likely be improved by using a layered architecture?",
+        "title": "Repeated Request",
+        "text": "A client sends the same HTTP PUT request twice because the first response got lost. What should be the effect on the server?",
         "type": "SINGLE_PICK",
         "options": [
-          "Runtime efficiency (performance).",
-          "Flexibility in modifying or changing the system.",
-          "Flexibility at runtime (configurability).",
-          "Non-repudiability."
+          "A second resource is created.",
+          "The same as if the request had arrived only once.",
+          "The first change is undone.",
+          "The server has to be restarted."
         ],
         "correctOptions": [
-          "Flexibility in modifying or changing the system."
+          "The same as if the request had arrived only once."
         ]
       },
       {
-        "title": "Question ES 1",
-        "text": "Which of the following qualities can most likely be improved by using a layered architecture?",
+        "title": "Flaky Test",
+        "text": "A test sometimes fails although nobody has changed the code. What helps most in the long run?",
         "type": "SINGLE_PICK",
         "options": [
-          "Non-repudiability.",
-          "Runtime efficiency (performance).",
-          "Flexibility in modifying or changing the system.",
-          "Flexibility at runtime (configurability)."
+          "Repeating the test until it passes.",
+          "Ignoring the test in the build.",
+          "Finding the cause, for example a dependency on time or test order.",
+          "Running the tests less often."
         ],
         "correctOptions": [
-          "Flexibility in modifying or changing the system."
+          "Finding the cause, for example a dependency on time or test order."
         ]
       },
       {
-        "title": "Question ES 1",
-        "text": "Which of the following qualities can most likely be improved by using a layered architecture?",
-        "type": "SINGLE_PICK",
+        "title": "Version Control",
+        "text": "Decide for each item whether it belongs in the version control of a project.",
+        "type": "DECISION",
+        "positiveCategory": "belongs in the repository",
+        "negativeCategory": "does not belong in the repository",
         "options": [
-          "Flexibility at runtime (configurability).",
-          "Non-repudiability.",
-          "Runtime efficiency (performance).",
-          "Flexibility in modifying or changing the system."
+          "Source code",
+          "Production passwords",
+          "Automated tests",
+          "Compiled build output",
+          "Database migration scripts"
         ],
         "correctOptions": [
-          "Flexibility in modifying or changing the system."
+          "Source code",
+          "Automated tests",
+          "Database migration scripts"
         ]
       },
       {
-        "title": "Question ES 2",
+        "title": "Layered Architecture",
         "text": "Which of the following statements about layered architectures are correct?",
         "type": "MULTI_PICK",
         "options": [

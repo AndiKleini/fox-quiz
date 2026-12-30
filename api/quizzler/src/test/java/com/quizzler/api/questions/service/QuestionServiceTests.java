@@ -28,14 +28,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class QuestionServiceTests {
 
-    private static final String QUESTION_TITLE = "Layered architecture question";
-    private static final String QUESTION_TEXT = "Which quality is best improved by a layered architecture?";
-    private static final String OPTION_TEXT_1 = "Runtime efficiency.";
-    private static final String OPTION_TEXT_2 = "Flexibility in modifying the system.";
-    private static final String OPTION_TEXT_3 = "Runtime configurability.";
-    private static final String OPTION_TEXT_4 = "Non-repudiability.";
-    private static final String POSITIVE_CATEGORY = "Improved by layering";
-    private static final String NEGATIVE_CATEGORY = "Not improved by layering";
+    private static final String QUESTION_TITLE = "Refactoring question";
+    private static final String QUESTION_TEXT = "What does refactoring leave unchanged?";
+    private static final String OPTION_TEXT_1 = "The structure of the code.";
+    private static final String OPTION_TEXT_2 = "The behaviour of the software.";
+    private static final String OPTION_TEXT_3 = "The names of the classes.";
+    private static final String OPTION_TEXT_4 = "The number of files.";
+    private static final String POSITIVE_CATEGORY = "Stays unchanged";
+    private static final String NEGATIVE_CATEGORY = "May change";
 
     @Mock
     private QuestionRepository questionRepository;
