@@ -24,6 +24,12 @@ describe('SessionCatalogueComponent', () => {
     expect(text()).toContain('38 Fragen');
   });
 
+  it('load_when_a_session_has_one_question_then_the_count_is_singular', () => {
+    setupWith(catalogueReturning(new SessionPage(0, 20, 1, true, [new SessionListItem('single', 'Single', 1)])));
+
+    expect(fixture.nativeElement.querySelector('.session-questions').textContent).toBe('1 Frage');
+  });
+
   it('scroll_appends_the_next_slice_and_stops_at_the_last_one', () => {
     const service = catalogueReturning(firstPage(), lastPage());
     setupWith(service);

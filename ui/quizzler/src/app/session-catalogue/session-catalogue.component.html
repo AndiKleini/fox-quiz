@@ -62,7 +62,7 @@
             <span class="session-meta">
               <span class="session-id">{{ session.publicId }}</span>
               <span class="session-separator">·</span>
-              <span class="session-questions">{{ session.questionCount }} Fragen</span>
+              <span class="session-questions">{{ session.questionCount }} {{ session.questionCount === 1 ? 'Frage' : 'Fragen' }}</span>
             </span>
           </button>
 
