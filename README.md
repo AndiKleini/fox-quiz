@@ -1,5 +1,7 @@
 # Quizzler
 
+[![CI](https://github.com/AndiKleini/fox-quiz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AndiKleini/fox-quiz/actions/workflows/ci.yml)
+
 Quizzler is a web application for anonymous quizzes in trainings and workshops. Participants join
 by scanning a QR code and see the correct solution right after each answer. The trainer sees which
 topics were understood and which need repeating.
