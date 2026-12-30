@@ -1005,6 +1005,8 @@ Design Decisions
 
     *Open point.* The path the trainer endpoints live under is **not** decided here. `SessionCatalogController` can carry `GET /session` next to the public `GET /session/{publicId}` without a mapping conflict, but whether the trainer endpoints move below a common prefix is [REQ_8](../requirements/REQ_8_Trainer_Access_Control.md)'s decision, and this ADR only ensures that carrying it out costs one annotation per class.
 
+    *Update 2026-12-30:* decided by the REQ_8 ADR on the interceptor. The paths stay as they are; public endpoints are marked individually.
+
 - **ADR: `quizzler-api` is divided into the two bounded contexts *questions* and *session*.** *(accepted, 2026-09-10 — maintenance)*
 
     *Context.* The API is a single layered application (`controller → service → repository → domain`): all entities share one `domain/` package, and every service can use every repository. Two groups of concepts have grown in it that change for different reasons. One is the question types and their solution (REQ_3, REQ_4). The other is sessions, attempts, answers and the trainer's views of them (REQ_5, REQ_7, REQ_9). The package structure does not show this split. `AnswerService`, `QuizAttemptService` and `SessionDashboardService` read `Question` entities directly through `QuestionRepository`, and nothing keeps session code from depending on how a question is modelled internally — for example, that the category of a decision option is expressed by its `OptionState`. The schema, however, already separates the two groups: the only references between them are soft references without a foreign key.
@@ -1107,6 +1109,55 @@ Design Decisions
     - Sessions with an identical question share it. Editing questions in place would need a new decision.
     - Both keys need a unique constraint, so that concurrent uploads create no duplicates.
     - Questions stored before this change need their content key backfilled. Otherwise, re-uploading a seeded session replaces its questions and its dashboard no longer shows the earlier answers.
+
+- **ADR: trainer access is enforced by the API, not by nginx.** *(accepted, 2026-12-30 — REQ_8)*
+
+    *Context.* REQ_8 separates trainers from quizzers by a cookie holding a shared secret. The check could be done by the nginx in front of the API (REQ_13) or by the API itself. The API shall also be deployable without nginx, and on Render and in Docker Compose it is reachable under its own address.
+
+    *Decision.* The API checks the cookie on every request to a protected endpoint. The secret is an environment variable of the API; without it the access control is inactive. nginx only forwards requests and knows neither the secret nor which endpoints are protected.
+
+    *Alternatives.*
+    - **Checking in nginx** was rejected: every request that reaches the API directly would bypass it, and the list of public endpoints would be maintained apart from the code that defines them.
+    - **Checking in both** was rejected: it duplicates the rule and the secret without protecting anything more.
+
+    *Consequences.*
+    - The protection is the same in every deployment and is covered by the tests of the API.
+    - Unauthorized requests reach the API. This is acceptable at the expected load.
+    - If the UI and the API have different origins, CORS has to allow credentials for the configured origins. If they are also different *sites*, as with two subdomains of `onrender.com`, browsers may block the cookie. Such a deployment needs REQ_13 or a common domain.
+
+- **ADR: the access control is a Spring MVC interceptor, without Spring Security.** *(accepted, 2026-12-30 — REQ_8)*
+
+    *Context.* REQ_8 needs one check: does a cookie equal a configured secret? There are no users, roles, login or server-side sessions. An endpoint added later must be protected unless it is explicitly made public.
+
+    *Decision.* A `HandlerInterceptor` in `config/` answers a request without a valid cookie with an empty 401 before the controller is called. Handler methods marked with `@PublicEndpoint` are exempt; everything else is protected. The secret is compared in constant time.
+
+    *Alternatives.*
+    - **Spring Security** was rejected for now: it adds a dependency and defaults, such as login, CSRF tokens and session handling, that would mostly have to be switched off or adapted.
+    - **A servlet filter with a list of public paths** was rejected: the list is separate from the endpoints, and the filter runs before the CORS handling of Spring MVC. The browser would then hide a 401 from a UI on another origin.
+
+    *Consequences.*
+    - Whether an endpoint is public is visible at its handler method.
+    - We are responsible for the security-relevant code. Tests have to cover every public and every protected endpoint.
+    - The interceptor must let internal error dispatches pass. Otherwise a 404 of a public endpoint would become a 401.
+    - There is no CSRF token. Protection against forged requests relies on the `SameSite` attribute of the cookie, on CORS and on the import accepting JSON only.
+    - Revisit this decision if trainers get individual accounts, roles or a login.
+
+- **ADR: the routing guard asks a dedicated endpoint whether the caller has trainer access.** *(accepted, 2026-12-30 — REQ_8)*
+
+    *Context.* The UI has to know before opening a trainer view whether the caller has access. It cannot read the cookie, which can be `HttpOnly`, and does not know whether the access control is active.
+
+    *Decision.* The API offers `GET /trainer-access`. It is an ordinary protected endpoint without content: 204 with access or with inactive access control, 401 otherwise. The guard calls it before opening a trainer view. A 401 leads to the page about missing access, any other failure to the error page.
+
+    *Alternatives.*
+    - **Calling an existing protected endpoint**, such as `GET /session`, was rejected: it loads data only to discard it and ties the guard to an unrelated contract.
+    - **No guard, reacting only to the 401 of the view's own requests** was rejected: the view would open first, and the publish view would never be blocked, because it only reads the public `GET /session/{publicId}`.
+    - **Reading the cookie or a flag in the UI** was rejected: it rules out `HttpOnly` and needs configuration in the UI.
+
+    *Consequences.*
+    - Opening a trainer view costs one additional small request.
+    - The endpoint has no logic of its own, so its answer cannot diverge from the actual protection.
+    - Access can end after the guard has run. The UI therefore also handles a 401 of any later request.
+    - The guard is usability, not security. The publish view can be opened by bypassing it, but it shows only data that is public anyway.
 
 Quality Requirements 
 ====================
