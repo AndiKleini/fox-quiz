@@ -1,27 +1,89 @@
 # Quizzler
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.6.
+Quizzler is a web application for anonymous quizzes in trainings and workshops. Participants join
+by scanning a QR code and see the correct solution right after each answer. The trainer sees which
+topics were understood and which need repeating.
 
-## Development server
+## Features
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- **Join without an account:** participants open a link or scan a QR code.
+- **Three question types:** single pick, multi pick and decision, where every option is assigned
+  to one of two categories.
+- **Immediate feedback:** the solution is shown after each answer.
+- **Dashboard for trainers:** correct and incorrect answers per question, and how often each
+  option was picked.
+- **Your own questions:** sessions are uploaded as JSON files.
+- **Optional access control:** a shared secret protects the trainer pages.
 
-## Code scaffolding
+The user interface is partly in German and partly in English.
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Quick start
 
-## Build
+You need Docker with Docker Compose.
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+```
+docker compose up --build
+```
 
-## Running unit tests
+Then open http://localhost:4200/session-catalogue. The list contains two example sessions.
+"Veröffentlichen" shows the QR code of a session, "Statistik" opens its dashboard.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+The QR code contains the address in your browser. For participants to join from their phones, open
+Quizzler under an address they can reach, not `localhost`.
 
-## Running end-to-end tests
+## Trainer access
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+By default, everyone can open the trainer pages. For an instance others can reach, set a secret:
 
-## Further help
+```
+TRAINER_SECRET=<your-secret> docker compose up --build
+```
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+Use only letters, digits, `-` and `_`. Trainers then set a cookie named `quizzler-trainer` with
+this value in their browser, for the host of the API. Participants don't need it.
+
+Anyone with a quiz link can see the solution of a question by answering it, so Quizzler is not
+suited for real exams.
+
+## Your own questions
+
+Upload a JSON file with the **+** button in the session list:
+
+```json
+[
+  {
+    "sessionId": "refactoring-basics",
+    "name": "Refactoring Basics",
+    "questions": [
+      {
+        "type": "SINGLE_PICK",
+        "title": "Refactoring",
+        "text": "What does refactoring leave unchanged?",
+        "options": ["The behaviour", "The structure of the code"],
+        "correctOptions": ["The behaviour"]
+      }
+    ]
+  }
+]
+```
+
+The complete format is described in
+[session-upload.schema.json](api/quizzler/src/main/resources/session-upload.schema.json).
+Uploading a file again replaces the sessions with the same `sessionId`.
+
+## Development
+
+| Part | Technology | Start | Test |
+|---|---|---|---|
+| `ui/quizzler` | Angular 18 | `npm install`, `npm start` | `npm test` |
+| `api/quizzler` | Spring Boot 2.7, Java 17 | `mvn spring-boot:run` | `mvn test` |
+
+The API needs PostgreSQL on `localhost:5432`: `docker compose up quizzler-db`.
+
+- [Requirements](product/requirements.md) and their [progress](product/progress.md)
+- [Architecture documentation](product/architecture/Arc42%20Template%20in%20Markdown.md)
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). The architecture documentation is based on the
+[arc42](https://arc42.org) template and licensed under CC BY-SA 4.0, see [NOTICE](NOTICE).
