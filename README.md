@@ -87,7 +87,12 @@ Upload a JSON file with the **+** button in the session list:
 
 The complete format is described in
 [session-upload.schema.json](api/quizzler/src/main/resources/session-upload.schema.json).
-Uploading a file again replaces the sessions with the same `sessionId`.
+Uploading a file again replaces the sessions with the same `sessionId`. If the file contains
+errors, Quizzler shows the line and the violated rule, and imports nothing.
+
+After uploading the example above, the session appears in the list:
+
+<img src="docs/screenshots/upload.png" width="600" alt="Session list after the upload, with the message that Refactoring Basics was imported">
 
 ## Development
 
