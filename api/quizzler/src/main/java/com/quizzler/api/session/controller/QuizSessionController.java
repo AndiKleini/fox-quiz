@@ -2,6 +2,7 @@ package com.quizzler.api.session.controller;
 
 import java.util.List;
 
+import com.quizzler.api.config.PublicEndpoint;
 import com.quizzler.api.session.dto.SessionImportDto;
 import com.quizzler.api.session.dto.SessionListItemDto;
 import com.quizzler.api.session.dto.SessionPageDto;
@@ -48,6 +49,7 @@ public class QuizSessionController {
         return ResponseEntity.ok(sessionCatalogService.getSessions(new SessionPageSearchParameter(search, page, size)));
     }
 
+    @PublicEndpoint
     @GetMapping("/{publicId}")
     public SessionListItemDto getSession(@PathVariable String publicId) {
         return sessionCatalogService.getSession(publicId);

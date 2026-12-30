@@ -1,5 +1,6 @@
 package com.quizzler.api.questions.controller;
 
+import com.quizzler.api.config.PublicEndpoint;
 import com.quizzler.api.questions.dto.QuestionDto;
 import com.quizzler.api.questions.service.QuestionService;
 
@@ -20,6 +21,7 @@ public class QuestionController {
         this.questionService = questionService;
     }
 
+    @PublicEndpoint
     @GetMapping("/{questionId}")
     public QuestionDto getQuestion(@PathVariable long questionId) {
         QuestionDto dto = questionService.getQuestion(questionId);

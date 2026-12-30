@@ -45,3 +45,6 @@ Thumbs.db
 .claude
 
 *.obsidian
+
+# environment files
+.env

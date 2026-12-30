@@ -28,7 +28,6 @@ import com.quizzler.api.session.domain.QuizSession;
 import com.quizzler.api.session.dto.SessionImportViolation;
 import com.quizzler.api.session.dto.SessionImportErrorDto;
 import com.quizzler.api.session.dto.SessionListItemDto;
-import com.quizzler.api.session.dto.SessionPageDto;
 import com.quizzler.api.session.repository.AnswerRepository;
 import com.quizzler.api.session.repository.QuizAttemptRepository;
 import com.quizzler.api.session.repository.QuizSessionRepository;

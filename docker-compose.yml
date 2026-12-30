@@ -45,6 +45,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://quizzler-db:5432/quizzler
       SPRING_DATASOURCE_USERNAME: quizzler
       SPRING_DATASOURCE_PASSWORD: quizzler
+      # Secret of the trainer cookie (REQ_8). Empty: access control is inactive.
+      TRAINER_SECRET: ${TRAINER_SECRET:-}
     ports:
       - "8080:8080"
 

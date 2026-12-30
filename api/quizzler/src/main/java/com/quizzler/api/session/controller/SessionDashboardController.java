@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
  * Read-only statistics of a session for the trainer dashboard (REQ_5).
  *
  * Every endpoint of this controller discloses the correct solution of the session's questions
- * and must therefore never be reachable by a quizzer — the whole class is the surface REQ_8
- * has to put behind trainer authentication.
+ * and must therefore never be reachable by a quizzer: none of them may become a
+ * {@link com.quizzler.api.config.PublicEndpoint} (REQ_8).
  */
 @RestController
 @RequestMapping("/session/{publicId}/dashboard")

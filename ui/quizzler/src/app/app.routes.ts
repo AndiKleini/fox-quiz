@@ -13,14 +13,17 @@ import { SessionCatalogueComponent } from './session-catalogue/session-catalogue
 import { HarnessSessionCatalogueComponent } from './harness-session-catalogue/harness-session-catalogue.component';
 import { SessionStartInviteComponent } from './session-start-invite/session-start-invite.component';
 import { HarnessSessionStartInviteComponent } from './harness-session-start-invite/harness-session-start-invite.component';
+import { TrainerAccessRequiredComponent } from './trainer-access-required/trainer-access-required.component';
+import { trainerAccessGuard } from './trainer-access/trainer-access.guard';
 
 export const routes: Routes = [
     { path: 'quiz-session/:sessionId', component: QuizSessionComponent },
     { path: 'quiz-session/:sessionId/attempt/:attemptId', component: QuizAttemptStepFinalComponent },
     { path: 'quiz-session/:sessionId/attempt/:attemptId/question/:questionId', component: QuizAttemptStepComponent },
-    { path: 'session-catalogue', component: SessionCatalogueComponent },
-    { path: 'session-start-invite/:sessionId', component: SessionStartInviteComponent },
-    { path: 'dashboard/:sessionId', component: SessionDashboardComponent },
+    { path: 'session-catalogue', component: SessionCatalogueComponent, canActivate: [trainerAccessGuard] },
+    { path: 'session-start-invite/:sessionId', component: SessionStartInviteComponent, canActivate: [trainerAccessGuard] },
+    { path: 'dashboard/:sessionId', component: SessionDashboardComponent, canActivate: [trainerAccessGuard] },
+    { path: 'trainer-access-required', component: TrainerAccessRequiredComponent },
     { path: 'error', component: ErrorComponent },
     { path: '', redirectTo: 'error', pathMatch: 'full' },
     { path: 'harness/decision-button', component: HarnessDecisionButtonComponent },

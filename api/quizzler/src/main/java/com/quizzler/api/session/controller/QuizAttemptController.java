@@ -1,5 +1,6 @@
 package com.quizzler.api.session.controller;
 
+import com.quizzler.api.config.PublicEndpoint;
 import com.quizzler.api.session.dto.AnswerDto;
 import com.quizzler.api.session.dto.AnswerSubmissionDto;
 import com.quizzler.api.session.dto.QuizAttemptDto;
@@ -26,18 +27,21 @@ public class QuizAttemptController {
         this.answerService = answerService;
     }
 
+    @PublicEndpoint
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public QuizAttemptDto createAttempt(@PathVariable String sessionId) {
         return quizAttemptService.createAttempt(sessionId);
     }
 
+    @PublicEndpoint
     @GetMapping("/{attemptPublicId}")
     public QuizAttemptDto getAttempt(@PathVariable String sessionId,
                                      @PathVariable String attemptPublicId) {
         return quizAttemptService.getAttempt(sessionId, attemptPublicId);
     }
 
+    @PublicEndpoint
     @PostMapping("/{attemptPublicId}/answer")
     @ResponseStatus(HttpStatus.CREATED)
     public AnswerDto submitAnswer(@PathVariable String sessionId,
